@@ -1,19 +1,24 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { services, categoryLabels, categoryIcons } from '@/data/mockData';
+import { categoryLabels, categoryIcons } from '@/data/mockData';
 import { categoryPhotos } from '@/data/photoData';
 import { useAuthStore } from '@/store/authStore';
+import { useQuery } from '@tanstack/react-query';
+import { getServices } from '@/features/admin/AdminApi';
 
 /** 목업 서비스 상세 정보와 예약 신청 폼을 표시합니다. */
 export default function ServiceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuthStore();
+  const servicesQuery = useQuery({ queryKey: ['services'], queryFn: () => getServices() });
 
-  const service = services.find((s) => s.id === Number(id));
+  const service = servicesQuery.data?.find((item) => item.id === Number(id));
   const [form, setForm] = useState({ date: '', time: '10:00', address: '', memo: '' });
   const [submitted, setSubmitted] = useState(false);
 
+  if (servicesQuery.isPending) return <p role="status" className="py-16 text-center">서비스를 불러오는 중입니다.</p>;
+  if (servicesQuery.isError) return <p role="alert" className="py-16 text-center text-red-600">서비스 정보를 불러오지 못했습니다.</p>;
   if (!service) {
     return (
       <div className="min-h-screen flex items-center justify-center">

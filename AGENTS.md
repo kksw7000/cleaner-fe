@@ -51,15 +51,15 @@
   - 게시글 목록·상세 조회만 비로그인 접근이 가능합니다.
 - 예약: `POST/GET /api/reservations`, `GET /api/reservations/availability?year=&month=`
 - 알림: `/api/notifications` 및 SSE 스트림 `/api/notifications/stream`
-- 관리자(ADMIN): `/admin/boards`, `/admin/members`, `/admin/reservations` 관련 관리 API
-  - 관리자 API에는 `/api` 접두사가 없으며, 대시보드·서비스 관리 API는 아직 없습니다.
+- 관리자(ADMIN): `/admin/boards`, `/admin/members`, `/admin/reservations`, `/admin/dashboard`, `/admin/services` 관리 API
+  - 관리자 API에는 `/api` 접두사가 없습니다. 대시보드는 `GET /admin/dashboard?period=WEEK|MONTH|QUARTER|YEAR`로 누적 집계와 기간별 생성 통계를 반환하며, 기간 생략 시 MONTH를 사용합니다.
+  - 서비스 카탈로그는 공개 `GET /api/services?category=`와 관리자 `POST /admin/services`, `PUT /admin/services/{id}`, `DELETE /admin/services/{id}`를 사용합니다.
 - 목록 API 응답이 Spring `Page` 형태(`content`, `totalElements`, `number`, `size`)인지 컨트롤러를 확인한 뒤 타입을 정의합니다.
 - API 연동 기능을 추가하거나 수정하기 전에 백엔드 컨트롤러와 대조하고, 계약이 달라졌다면 이 섹션도 함께 고칩니다.
 
 ## 아직 백엔드와 맞지 않는 예정 항목
 
-- `GET /services`, `GET /services/:category` 서비스 API는 아직 구현되어 있지 않습니다.
-- `/users/me`와 관리자 대시보드·서비스 관리 API는 아직 구현되어 있지 않습니다.
+- `/users/me` API는 아직 구현되어 있지 않습니다.
 - 위 기능은 목업 데이터로 화면을 구성할 수 있지만, 실연동 코드는 존재하는 API 계약과 혼동하지 않도록 별도 adapter 또는 TODO로 표시하고 백엔드 계약 확정 후 연결합니다.
 
 ## 코드 스타일

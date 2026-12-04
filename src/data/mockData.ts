@@ -64,7 +64,7 @@ export const services: ServiceProduct[] = [
 ];
 
 /** 목업 예약과 관리자 화면에서 공유하는 예약 상태 값입니다. */
-export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELED';
+export type ReservationStatus = 'CONFIRMED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELED';
 
 /** 회원 예약 내역 화면이 사용하는 예약 예시 데이터의 형태입니다. */
 export interface Reservation {
@@ -81,7 +81,7 @@ export interface Reservation {
 /** 실제 예약 API 연동 전 마이페이지에 표시하는 예시 예약입니다. */
 export const mockReservations: Reservation[] = [
   { id: 1, serviceId: 1, serviceName: '매트리스 살균 청소', reservationDate: '2026-09-25 10:00', address: '서울특별시 중구 세종대로 110, 4층', status: 'CONFIRMED', memo: '킹사이즈 매트리스입니다. 여분 커버를 준비해 주세요.', createdAt: '2026-09-17' },
-  { id: 2, serviceId: 7, serviceName: '에어컨 청소', reservationDate: '2026-10-02 14:00', address: '서울특별시 중구 세종대로 110, 4층', status: 'PENDING', memo: '벽걸이형 2대', createdAt: '2026-09-16' },
+  { id: 2, serviceId: 7, serviceName: '에어컨 청소', reservationDate: '2026-10-02 14:00', address: '서울특별시 중구 세종대로 110, 4층', status: 'CONFIRMED', memo: '벽걸이형 2대', createdAt: '2026-09-16' },
   { id: 3, serviceId: 12, serviceName: '주 1회 정기 청소', reservationDate: '2026-09-10 09:00', address: '서울특별시 중구 세종대로 110, 4층', status: 'COMPLETED', memo: '', createdAt: '2026-09-05' },
 ];
 
@@ -127,7 +127,7 @@ export const mockUsers: AdminUser[] = [
 /** 관리자 예약 화면의 목업 데이터이며 실제 예약 관리 API 응답이 아닙니다. */
 export const adminReservations = [
   { id: 1, userName: '김민수', email: 'minsu.kim@email.com', serviceName: '매트리스 살균 청소', reservationDate: '2026-09-25 10:00', address: '123 Maple St', status: 'CONFIRMED' as ReservationStatus, createdAt: '2026-09-17' },
-  { id: 2, userName: '이서연', email: 'seoyeon.lee@email.com', serviceName: '에어컨 청소', reservationDate: '2026-10-02 14:00', address: '456 Oak Ave', status: 'PENDING' as ReservationStatus, createdAt: '2026-09-16' },
+  { id: 2, userName: '이서연', email: 'seoyeon.lee@email.com', serviceName: '에어컨 청소', reservationDate: '2026-10-02 14:00', address: '456 Oak Ave', status: 'CONFIRMED' as ReservationStatus, createdAt: '2026-09-16' },
   { id: 3, userName: '박지훈', email: 'jihoon.park@email.com', serviceName: '주 1회 정기 청소', reservationDate: '2026-09-10 09:00', address: '789 Pine Rd', status: 'COMPLETED' as ReservationStatus, createdAt: '2026-09-05' },
-  { id: 4, userName: '최유진', email: 'yujin.choi@email.com', serviceName: '패브릭 스팀 청소', reservationDate: '2026-09-28 11:00', address: '321 Elm St', status: 'PENDING' as ReservationStatus, createdAt: '2026-09-14' },
+  { id: 4, userName: '최유진', email: 'yujin.choi@email.com', serviceName: '패브릭 스팀 청소', reservationDate: '2026-09-28 11:00', address: '321 Elm St', status: 'CONFIRMED' as ReservationStatus, createdAt: '2026-09-14' },
 ];
