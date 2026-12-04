@@ -100,6 +100,11 @@ export async function deleteAdminBoard(id: number): Promise<void> {
   await apiClient.delete(`/admin/boards/${id}`);
 }
 
+/** 관리자가 게시글 공지 여부를 실제 저장소에 반영합니다. */
+export async function updateAdminNotice(id: number, notice: boolean): Promise<void> {
+  await apiClient.patch(`/admin/boards/${id}/notice`, { notice });
+}
+
 /** 인증된 회원이 게시글에 댓글을 등록합니다. */
 export async function createComment(boardId: number, content: string): Promise<BoardComment> {
   const { data } = await apiClient.post<BoardComment>(`/api/boards/${boardId}/comments`, { content });

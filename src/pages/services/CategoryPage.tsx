@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { categoryLabels, categoryIcons, services, type ServiceCategory } from '@/data/mockData';
 import { categoryPhotos } from '@/data/photoData';
+import { useQuery } from '@tanstack/react-query';
+import { getServices } from '@/features/admin/AdminApi';
 
 const PHOTOS_PER_PAGE = 9;
 
@@ -30,6 +32,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
 
   const [page, setPage] = useState(1);
   const [failedPhotoIds, setFailedPhotoIds] = useState<string[]>([]);
+  const servicesQuery = useQuery({ queryKey: ['services', catKey], queryFn: () => getServices(catKey ?? undefined), enabled: Boolean(catKey && categoryLabels[catKey]) });
 
   if (!catKey || !categoryLabels[catKey]) {
     return (
@@ -49,7 +52,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
   // 이미지 로드 실패 후 페이지 수가 줄어도 slice 범위가 마지막 페이지를 넘지 않게 합니다.
   const currentPage = Math.min(Math.max(page, 1), Math.max(totalPages, 1));
   const pagePhotos = visiblePhotos.slice((currentPage - 1) * PHOTOS_PER_PAGE, currentPage * PHOTOS_PER_PAGE);
-  const relatedServices = services.filter((s) => s.category === catKey);
+  const relatedServices = servicesQuery.data ?? [];
 
   return (
     <div className="bg-white">
@@ -82,7 +85,9 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         {/* Service info strip */}
-        {relatedServices.length > 0 && (
+        {servicesQuery.isPending && <p role="status" className="mb-8 text-sm text-slate-500">서비스 목록을 불러오는 중입니다.</p>}
+        {servicesQuery.isError && <p role="alert" className="mb-8 text-sm text-red-600">서비스 목록을 불러오지 못했습니다.</p>}
+        {servicesQuery.isSuccess && relatedServices.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
             {relatedServices.map((s) => (
               <div key={s.id} className="border border-slate-200 rounded-lg p-5 flex items-start justify-between gap-4">
@@ -98,6 +103,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
             ))}
           </div>
         )}
+        {servicesQuery.isSuccess && relatedServices.length === 0 && <p className="mb-8 rounded-lg bg-slate-50 p-5 text-sm text-slate-500">현재 등록된 서비스가 없습니다.</p>}
 
         {/* Photo grid heading */}
         <div className="flex items-center justify-between mb-6">

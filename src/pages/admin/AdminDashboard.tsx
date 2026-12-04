@@ -1,88 +1,77 @@
-import { adminReservations, mockUsers, mockPosts, services } from '@/data/mockData';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { getAdminDashboard, type AdminDashboardBucket, type DashboardPeriod } from '@/features/admin/AdminApi';
 
-const stats = [
-  { label: '일반 회원', value: mockUsers.filter((u) => u.role === 'USER').length, icon: '👥', color: 'bg-blue-50 text-blue-700 border-blue-200' },
-  { label: '전체 서비스', value: services.length, icon: '🧹', color: 'bg-teal-50 text-teal-700 border-teal-200' },
-  { label: '게시글', value: mockPosts.length, icon: '📝', color: 'bg-purple-50 text-purple-700 border-purple-200' },
-  { label: '예약', value: adminReservations.length, icon: '📅', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+const periodOptions: { value: DashboardPeriod; label: string }[] = [
+  { value: 'WEEK', label: '최근 1주' },
+  { value: 'MONTH', label: '최근 1개월' },
+  { value: 'QUARTER', label: '최근 1분기 (3개월)' },
+  { value: 'YEAR', label: '최근 1년' },
 ];
 
-const statusColors: Record<string, string> = {
-  PENDING: 'bg-amber-100 text-amber-700',
-  CONFIRMED: 'bg-blue-100 text-blue-700',
-  COMPLETED: 'bg-teal-100 text-teal-700',
-  CANCELED: 'bg-slate-100 text-slate-500',
-};
-
 const statusLabels: Record<string, string> = {
-  PENDING: '대기 중',
-  CONFIRMED: '확정',
-  COMPLETED: '완료',
-  CANCELED: '취소',
+  APPROVED: '승인', REJECTED: '거절', CANCELLED: '취소', COMPLETED: '완료',
 };
 
-/** 목업 회원·서비스·게시글·예약 수치를 관리자 대시보드에 요약합니다. */
+/** 관리 대시보드의 누적 현황과 선택 기간의 서버 집계 그래프를 표시합니다. */
 export default function AdminDashboard() {
-  const pending = adminReservations.filter((r) => r.status === 'PENDING').length;
-  const confirmed = adminReservations.filter((r) => r.status === 'CONFIRMED').length;
-  const completed = adminReservations.filter((r) => r.status === 'COMPLETED').length;
+  const [period, setPeriod] = useState<DashboardPeriod>('WEEK');
+  const summaryQuery = useQuery({ queryKey: ['admin-dashboard-summary'], queryFn: () => getAdminDashboard('MONTH') });
+  const periodQuery = useQuery({ queryKey: ['admin-dashboard-period', period], queryFn: () => getAdminDashboard(period) });
+  const summary = summaryQuery.data;
+  const statistics = periodQuery.data?.periodStatistics;
+  const cards = summary ? [['회원', summary.members], ['서비스', summary.services], ['게시글', summary.boards], ['예약', summary.reservations]] as const : [];
 
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">대시보드</h1>
+  return <div className="p-8">
+    <h1 className="mb-6 text-2xl font-bold text-slate-900">대시보드</h1>
+    <section aria-labelledby="admin-cumulative-title" className="mb-8">
+      <div className="mb-4 flex items-center justify-between"><h2 id="admin-cumulative-title" className="text-sm font-bold text-slate-800">누적 현황</h2>{summary && <span className="text-xs text-slate-500">전체 기간</span>}</div>
+      {summaryQuery.isPending && <p role="status" className="py-8 text-center text-sm text-slate-500">누적 현황을 불러오는 중입니다.</p>}
+      {summaryQuery.isError && <p role="alert" className="py-8 text-center text-sm text-red-600">누적 현황을 불러오지 못했습니다.</p>}
+      {summary && <><div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{cards.map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value.toLocaleString()}</p></div>)}</div>
+        <div className="rounded-xl border border-slate-200 bg-white p-6"><h3 className="mb-3 text-sm font-bold">전체 예약 상태</h3><div className="grid grid-cols-2 gap-x-8 sm:grid-cols-3 lg:grid-cols-6">{Object.entries(summary.reservationsByStatus).filter(([status]) => status !== 'CANCELED' && status !== 'PENDING').map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{summary.reservations === 0 && <p className="mt-3 text-sm text-slate-500">예약 데이터가 없습니다.</p>}</div></>}
+    </section>
 
-      {/* 주요 현황 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {stats.map((s) => (
-          <div key={s.label} className={`border rounded-xl p-5 ${s.color}`}>
-            <div className="text-2xl mb-1">{s.icon}</div>
-            <div className="text-3xl font-bold" style={{ fontFamily: 'Outfit' }}>{s.value}</div>
-            <div className="text-xs font-medium mt-1 opacity-70">{s.label}</div>
-          </div>
-        ))}
-      </div>
+    <section aria-labelledby="admin-period-title" className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><h2 id="admin-period-title" className="text-lg font-bold text-slate-900">기간별 통계</h2><p className="mt-1 text-xs text-slate-500">회원·게시글·예약 생성 시각 기준 · 시간대 Asia/Seoul</p></div><label className="text-xs font-medium text-slate-600">통계 기간<select value={period} onChange={(event) => setPeriod(event.target.value as DashboardPeriod)} className="mt-1 block min-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">{periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></div>
+      {periodQuery.isPending && <p role="status" className="py-12 text-center text-sm text-slate-500">기간별 통계를 불러오는 중입니다.</p>}
+      {periodQuery.isError && <p role="alert" className="py-12 text-center text-sm text-red-600">기간별 통계를 불러오지 못했습니다. 다시 시도해 주세요.</p>}
+      {statistics && <><p className="mb-4 text-xs text-slate-500">{statistics.periodLabel}: {statistics.startInclusive.slice(0, 10)}부터 {statistics.endExclusive.slice(0, 10)} 직전까지 생성된 데이터</p>
+        {statistics.membersWithoutCreatedAt > 0 && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">기존 회원 {statistics.membersWithoutCreatedAt.toLocaleString()}명은 가입 시각 이력이 없어 기간별 신규 회원 통계에서 제외됩니다.</p>}
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">{[['신규 회원', statistics.members], ['신규 게시글', statistics.boards], ['예약 신청', statistics.reservations]].map(([label, count]) => <div key={label} className="rounded-lg bg-slate-50 p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-slate-900">{count.toLocaleString()}</p></div>)}</div>
+        <div className="mb-6 rounded-lg border border-slate-100 p-4"><h3 className="mb-2 text-sm font-bold">기간 내 예약 상태</h3><p className="mb-3 text-xs text-slate-500">예약 생성 시각(createdAt)이 선택 기간에 포함된 예약을 상태별로 집계합니다.</p><div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-6">{Object.entries(statistics.reservationsByStatus).filter(([status]) => status !== 'CANCELED' && status !== 'PENDING').map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{statistics.reservations === 0 && <p className="mt-3 text-xs text-slate-500">해당 기간에 생성된 예약이 없습니다.</p>}</div>
+        {statistics.buckets.every((bucket) => bucket.members + bucket.boards + bucket.reservations === 0) && <p className="mb-2 text-center text-xs text-slate-500">선택 기간의 신규 데이터가 없어 그래프에 0건으로 표시합니다.</p>}
+        <div className="space-y-5">{(['members', 'boards', 'reservations'] as const).map((metric) => <TrendChart key={metric} metric={metric} buckets={statistics.buckets} period={period} />)}</div>
+      </>}
+    </section>
+  </div>;
+}
 
-      {/* 예약 현황 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
-          <h2 className="font-bold text-slate-900 mb-4 text-sm">예약 현황</h2>
-          <div className="space-y-3">
-            {[
-              { label: '대기 중', count: pending, color: 'bg-amber-400', total: adminReservations.length },
-              { label: '확정', count: confirmed, color: 'bg-blue-400', total: adminReservations.length },
-              { label: '완료', count: completed, color: 'bg-teal-400', total: adminReservations.length },
-            ].map((item) => (
-              <div key={item.label}>
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="text-slate-600">{item.label}</span>
-                  <span className="font-medium text-slate-900">{item.count}</span>
-                </div>
-                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${item.color}`}
-                    style={{ width: `${(item.count / item.total) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+/** 한 지표의 구간별 건수를 자체 축으로 그려 서로 다른 규모의 지표도 읽기 쉽게 표시합니다. */
+function TrendChart({ metric, buckets, period }: { metric: 'members' | 'boards' | 'reservations'; buckets: AdminDashboardBucket[]; period: DashboardPeriod }) {
+  const names = { members: '신규 회원', boards: '신규 게시글', reservations: '예약 신청' };
+  const width = 960;
+  const height = 220;
+  const plotTop = 12;
+  const baseline = 176;
+  const plotHeight = baseline - plotTop;
+  const values = buckets.map((bucket) => bucket[metric]);
+  const maximum = Math.max(1, ...values);
+  const slotWidth = width / Math.max(buckets.length, 1);
+  const barWidth = Math.max(2, Math.min(24, slotWidth * 0.58));
+  const tickStep = Math.max(1, Math.ceil(buckets.length / 8));
 
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
-          <h2 className="font-bold text-slate-900 mb-4 text-sm">최근 예약</h2>
-          <div className="space-y-3">
-            {adminReservations.slice(0, 4).map((r) => (
-              <div key={r.id} className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-700">{r.userName}</p>
-                  <p className="text-xs text-slate-400">{r.serviceName}</p>
-                </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[r.status]}`}>{statusLabels[r.status]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <figure className="rounded-lg border border-slate-100 p-3 sm:p-4">
+    <figcaption className="mb-2 flex items-center justify-between text-sm font-semibold text-slate-800"><span>{names[metric]} 추이</span><span className="text-xs font-normal text-slate-500">{period === 'WEEK' || period === 'MONTH' ? '일별' : period === 'QUARTER' ? '주별' : '월별'}</span></figcaption>
+    {buckets.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">표시할 기간 구간이 없습니다.</p> : <svg role="img" aria-label={`${names[metric]} 구간별 추이 그래프`} viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" preserveAspectRatio="none">
+      <line x1="0" y1={baseline} x2={width} y2={baseline} stroke="#cbd5e1" strokeWidth="1" />
+      {buckets.map((bucket, index) => {
+        const value = values[index];
+        const barHeight = value === 0 ? 0 : Math.max(2, value / maximum * plotHeight);
+        const x = index * slotWidth + (slotWidth - barWidth) / 2;
+        const showLabel = index % tickStep === 0 || index === buckets.length - 1;
+        return <g key={bucket.start}><rect x={x} y={baseline - barHeight} width={barWidth} height={barHeight} rx="2" fill="#0f766e"><title>{`${bucket.label}: ${value}건`}</title></rect>{showLabel && <text x={index * slotWidth + slotWidth / 2} y="202" textAnchor="middle" fontSize="11" fill="#64748b">{bucket.label}</text>}</g>;
+      })}
+    </svg>}
+  </figure>;
 }

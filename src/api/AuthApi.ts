@@ -33,3 +33,8 @@ export async function getCurrentProfile(): Promise<MyPageResponse> {
   const { data } = await apiClient.get<MyPageResponse>('/api/mypage');
   return data;
 }
+
+/** 현재 로그인 회원의 계정 탈퇴를 요청하고 성공 후 화면에서 세션을 정리할 수 있게 기다립니다. */
+export async function withdrawAccount(): Promise<void> {
+  await apiClient.delete('/api/auth/withdraw');
+}

@@ -1,73 +1,26 @@
 import { useState } from 'react';
-import { mockUsers, type AdminUser } from '@/data/mockData';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getAdminMembers, setMemberSuspension } from '@/features/admin/AdminApi';
 
-/** 목업 회원을 검색하고 화면 상태에서 삭제하는 관리자 프로토타입입니다. */
+const signupMethodLabels: Record<string, string> = {
+  google: 'Google',
+  kakao: '카카오',
+  naver: '네이버',
+};
+
+/** 회원 검색·페이지 이동과 정지 상태 변경을 실제 관리자 API에 연결합니다. */
 export default function AdminMembers() {
-  const [users, setUsers] = useState(mockUsers);
-  const [search, setSearch] = useState('');
-
-  const filtered = users.filter((u) =>
-    !search || u.email.toLowerCase().includes(search.toLowerCase()) || u.nickname.toLowerCase().includes(search.toLowerCase())
-  );
-
-  /** 실수로 삭제하지 않도록 확인한 뒤 목업 목록에서 회원을 제거합니다. */
-  const handleDelete = (id: number) => {
-    if (confirm('이 회원을 강제 탈퇴 처리하시겠습니까?')) {
-      setUsers((prev) => prev.filter((u) => u.id !== id));
-    }
-  };
-
-  return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">회원 관리</h1>
-        <span className="text-sm text-slate-500">총 {users.length}명</span>
-      </div>
-
-      <input
-        type="text"
-        placeholder="이메일 또는 닉네임 검색"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full max-w-sm border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 mb-6"
-      />
-
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200">
-            <tr>
-              {['번호', '이메일', '닉네임', '연락처', '권한', '가입 방식', '가입일', ''].map((h) => (
-                <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filtered.map((u) => (
-              <tr key={u.id} className="hover:bg-slate-50 transition-colors">
-                <td className="px-4 py-3 text-slate-400 text-xs font-mono">#{u.id}</td>
-                <td className="px-4 py-3 text-slate-700">{u.email}</td>
-                <td className="px-4 py-3 font-medium text-slate-900">{u.nickname}</td>
-                <td className="px-4 py-3 text-slate-500">{u.phone}</td>
-                <td className="px-4 py-3">
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${u.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}`}>{u.role === 'ADMIN' ? '관리자' : '회원'}</span>
-                </td>
-                <td className="px-4 py-3 text-slate-500 text-xs">{u.provider === 'LOCAL' ? '자체 가입' : u.provider === 'GOOGLE' ? '구글' : u.provider === 'KAKAO' ? '카카오' : u.provider}</td>
-                <td className="px-4 py-3 text-slate-400 text-xs">{u.createdAt}</td>
-                <td className="px-4 py-3">
-                  {u.role !== 'ADMIN' && (
-                    <button onClick={() => handleDelete(u.id)} className="text-xs text-red-500 hover:text-red-700 font-medium transition-colors">
-                      삭제
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {filtered.length === 0 && (
-          <div className="text-center py-12 text-slate-400 text-sm">회원이 없습니다.</div>
-        )}
-      </div>
-    </div>
-  );
+  const client = useQueryClient();
+  const [input, setInput] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(0);
+  const query = useQuery({ queryKey: ['admin-members', page, keyword], queryFn: () => getAdminMembers(page, keyword) });
+  const mutation = useMutation({ mutationFn: ({ id, suspended }: { id: number; suspended: boolean }) => setMemberSuspension(id, suspended), onSuccess: () => { void client.invalidateQueries({ queryKey: ['admin-members'] }); } });
+  const data = query.data;
+  return <div className="p-8"><div className="mb-6 flex items-center justify-between"><h1 className="text-2xl font-bold text-slate-900">회원 관리</h1><span className="text-sm text-slate-500">총 {data?.totalElements ?? 0}명</span></div>
+    <form className="mb-6 flex max-w-lg gap-2" onSubmit={(event) => { event.preventDefault(); setPage(0); setKeyword(input.trim()); }}><label className="sr-only" htmlFor="member-search">이메일, 이름 또는 연락처 검색</label><input id="member-search" value={input} onChange={(event) => setInput(event.target.value)} className="min-w-0 w-full rounded-lg border border-slate-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="이메일, 이름 또는 연락처 검색"/><button className="shrink-0 whitespace-nowrap rounded-lg bg-[#0B1F3A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">검색</button></form>
+    {query.isPending && <p role="status" className="py-12 text-center">회원을 불러오는 중입니다.</p>}{query.isError && <p role="alert" className="py-12 text-center text-red-600">회원 목록을 불러오지 못했습니다.</p>}
+    {data && <><div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full text-sm"><thead className="border-b border-slate-200 bg-slate-50"><tr>{['번호','이메일','닉네임','연락처','권한','상태','가입 방식','가입일',''].map((item) => <th key={item} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{item}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{data.content.map((member) => <tr key={member.id} className="transition-colors hover:bg-slate-50"><td className="px-4 py-3">#{member.id}</td><td className="px-4 py-3">{member.email}</td><td className="px-4 py-3">{member.name}</td><td className="px-4 py-3">{member.phoneNumber ?? '—'}</td><td className="px-4 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${member.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'}`}>{member.role === 'ADMIN' ? '관리자' : '일반 회원'}</span></td><td className="px-4 py-3">{member.suspended ? '정지' : '정상'}</td><td className="px-4 py-3">{member.oauthProvider ? signupMethodLabels[member.oauthProvider.toLowerCase()] ?? member.oauthProvider : '이메일 가입'}</td><td className="px-4 py-3 whitespace-nowrap">{member.createdAt?.slice(0, 10) ?? '기록 없음'}</td><td className="px-4 py-3">{member.role !== 'ADMIN' && <button disabled={mutation.isPending} onClick={() => { const next = !member.suspended; if (confirm(`${member.name} 회원을 ${next ? '정지' : '정지 해제'}하시겠습니까?`)) mutation.mutate({ id: member.id, suspended: next }); }} className="rounded px-2 py-1 text-xs font-medium text-teal-700 transition-colors hover:bg-teal-50 hover:text-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 disabled:opacity-50">{member.suspended ? '정지 해제' : '정지'}</button>}</td></tr>)}</tbody></table>{data.content.length === 0 && <p className="py-12 text-center text-sm text-slate-500">검색 결과가 없습니다.</p>}</div>
+      {mutation.isError && <p role="alert" className="mt-3 text-sm text-red-600">회원 상태를 변경하지 못했습니다.</p>}{data.totalPages > 1 && <nav aria-label="회원 페이지" className="mt-6 flex items-center justify-center gap-4"><button disabled={data.first} onClick={() => setPage(page - 1)}>이전</button><span>{data.page + 1} / {data.totalPages}</span><button disabled={data.last} onClick={() => setPage(page + 1)}>다음</button></nav>}</>}
+  </div>;
 }
