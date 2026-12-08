@@ -7,6 +7,7 @@
 }
 
 @theme {
+  --color-brand: #0B1F3A;
   --font-sans: "Clean Sans", "Noto Sans KR", Arial, sans-serif;
 }
 
@@ -54,4 +55,19 @@ body {
   .strip-right {
     animation: none;
   }
+}
+
+.admin-interactions button:not(:disabled) {
+  transition-property: color, background-color, border-color, filter;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+
+.admin-interactions button:not(:disabled):hover {
+  filter: brightness(0.92);
+}
+
+.admin-interactions button:not(:disabled):focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
 }

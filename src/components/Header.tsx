@@ -58,6 +58,8 @@ export default function Header() {
   const handleLogout = () => {
     // 다른 계정으로 전환할 때 이전 회원의 알림 캐시가 노출되지 않도록 먼저 제거합니다.
     queryClient.removeQueries({ queryKey: notificationKeys.all });
+    queryClient.removeQueries({ queryKey: ['my-page'] });
+    queryClient.removeQueries({ queryKey: ['my-reservations'] });
     logout();
     void logoutFromServer().catch((error: unknown) => {
       console.error('로그아웃 쿠키를 서버에서 만료하지 못했습니다.', error);
@@ -119,7 +121,7 @@ export default function Header() {
           </div>
 
           <Link to="/board" className={navLinkCls('/board')}>게시판</Link>
-          <Link to="/reservation" className={navLinkCls('/reservation')}>예약</Link>
+          {user?.role !== 'ADMIN' && <Link to="/reservation" className={navLinkCls('/reservation')}>예약</Link>}
         </nav>
 
         {/* 로그인 상태별 메뉴 */}
@@ -166,7 +168,9 @@ export default function Header() {
                         {notificationHomeQuery.data.notifications.map((notification) => (
                           <li key={notification.id} className="flex items-start gap-2 px-4 py-3 hover:bg-slate-50">
                             <Link
-                              to="/notifications"
+                              to={notification.type.startsWith('RESERVATION_')
+                                ? user?.role === 'ADMIN' ? '/admin/reservations' : user?.role === 'USER' ? '/mypage?tab=reservations' : '/notifications'
+                                : '/notifications'}
                               onClick={() => setNotificationsOpen(false)}
                               className="min-w-0 flex-1"
                             >
@@ -211,9 +215,7 @@ export default function Header() {
               <button onClick={handleLogout} className="text-sm px-4 py-1.5 border border-white/20 rounded text-slate-300 hover:text-white hover:border-white/40 transition-colors">
                 로그아웃
               </button>
-              <Link to="/reservation" className="text-sm px-5 py-2 bg-white text-[#0B1F3A] font-semibold rounded hover:bg-slate-100 transition-colors">
-                예약하기
-              </Link>
+              {user?.role !== 'ADMIN' && <Link to="/reservation" className="text-sm px-5 py-2 bg-white text-[#0B1F3A] font-semibold rounded hover:bg-slate-100 transition-colors">예약하기</Link>}
             </>
           ) : (
             <>
@@ -249,7 +251,7 @@ export default function Header() {
             </div>
           </div>
           <Link to="/board" onClick={() => setMenuOpen(false)} className="block text-slate-300 hover:text-white">게시판</Link>
-          <Link to="/reservation" onClick={() => setMenuOpen(false)} className="block text-slate-300 hover:text-white">예약</Link>
+          {user?.role !== 'ADMIN' && <Link to="/reservation" onClick={() => setMenuOpen(false)} className="block text-slate-300 hover:text-white">예약</Link>}
           {isLoggedIn ? (
             <>
               <Link to="/notifications" onClick={() => setMenuOpen(false)} className="block text-slate-300 hover:text-white">
