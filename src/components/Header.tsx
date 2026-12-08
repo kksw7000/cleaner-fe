@@ -9,6 +9,7 @@ import {
   markNotificationAsRead,
   notificationKeys,
 } from '@/features/notification/NotificationApi';
+import { getNotificationDestination } from '@/features/notification/notificationNavigation';
 import { logoutFromServer } from '@/api/AuthApi';
 
 const categories = Object.keys(categoryLabels) as ServiceCategory[];
@@ -165,39 +166,42 @@ export default function Header() {
                       <p role="alert" className="px-4 py-6 text-center text-sm text-red-600">알림을 불러오지 못했습니다.</p>
                     ) : notificationHomeQuery.data.notifications.length ? (
                       <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                        {notificationHomeQuery.data.notifications.map((notification) => (
-                          <li key={notification.id} className="flex items-start gap-2 px-4 py-3 hover:bg-slate-50">
-                            <Link
-                              to={notification.type.startsWith('RESERVATION_')
-                                ? user?.role === 'ADMIN' ? '/admin/reservations' : user?.role === 'USER' ? '/mypage?tab=reservations' : '/notifications'
-                                : '/notifications'}
-                              onClick={() => setNotificationsOpen(false)}
-                              className="min-w-0 flex-1"
-                            >
-                              <span className="block truncate text-xs leading-5 text-slate-700">{notification.message}</span>
-                              <span className="mt-1 block text-[11px] text-slate-400">
-                                {notification.readAt ? '확인한 알림' : '읽지 않은 알림'}
-                              </span>
-                            </Link>
-                            {!notification.readAt && (
-                              <button
-                                type="button"
-                                aria-label="알림 읽음 처리"
-                                onClick={() => markReadMutation.mutate(notification.id)}
-                                disabled={markReadMutation.isPending}
-                                className="shrink-0 rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-200 disabled:opacity-50"
+                        {notificationHomeQuery.data.notifications.map((notification) => {
+                          const destination = getNotificationDestination(notification, user?.role);
+                          return (
+                            <li key={notification.id} className="px-4 py-3 hover:bg-slate-50">
+                              <Link
+                                to={destination}
+                                onClick={(event) => {
+                                  if (notification.readAt) {
+                                    setNotificationsOpen(false);
+                                    return;
+                                  }
+                                  event.preventDefault();
+                                  if (markReadMutation.isPending) return;
+                                  markReadMutation.mutate(notification.id, {
+                                    onSuccess: () => {
+                                      setNotificationsOpen(false);
+                                      navigate(destination);
+                                    },
+                                  });
+                                }}
+                                className="block min-w-0"
                               >
-                                읽음
-                              </button>
-                            )}
-                          </li>
-                        ))}
+                                <span className="block truncate text-xs leading-5 text-slate-700">{notification.message}</span>
+                                <span className="mt-1 block text-[11px] text-slate-400">
+                                  {notification.readAt ? '확인한 알림' : '읽지 않은 알림'}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
                       </ul>
                     ) : (
                       <p className="px-4 py-6 text-center text-sm text-slate-500">새 알림이 없습니다.</p>
                     )}
                     {markReadMutation.isError || markAllMutation.isError ? (
-                      <p role="alert" className="border-t border-red-100 bg-red-50 px-4 py-3 text-center text-sm text-red-700">읽음 상태를 변경하지 못했습니다. 기존 버튼으로 다시 시도해 주세요.</p>
+                      <p role="alert" className="border-t border-red-100 bg-red-50 px-4 py-3 text-center text-sm text-red-700">읽음 상태를 변경하지 못했습니다. 다시 시도해 주세요.</p>
                     ) : null}
                     <Link
                       to="/notifications"

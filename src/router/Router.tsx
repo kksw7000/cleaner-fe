@@ -9,6 +9,7 @@ import AdminLayout from '@/pages/admin/AdminLayout';
 import AdminMembers from '@/pages/admin/AdminMembers';
 import AdminPosts from '@/pages/admin/AdminPosts';
 import AdminReservations from '@/pages/admin/AdminReservations';
+import AdminReservationDetail from '@/pages/admin/AdminReservationDetail';
 import AdminServices from '@/pages/admin/AdminServices';
 import Home from '@/pages/Home';
 import MyPage from '@/pages/MyPage';
@@ -135,6 +136,7 @@ export default function Router() {
           <Route path="posts" element={<AdminPosts />} />
           <Route path="services" element={<AdminServices />} />
           <Route path="reservations" element={<AdminReservations />} />
+          <Route path="reservations/:id" element={<AdminReservationDetail />} />
         </Route>
 
         <Route path="/" element={<PublicLayout><Home /></PublicLayout>} />
