@@ -27,6 +27,8 @@ export async function getAdminMembers(page: number, keyword: string) { const { d
 export async function setMemberSuspension(id: number, suspended: boolean) { const { data } = await apiClient.patch<AdminMember>(`/admin/members/${id}/suspension`, { suspended }); return data; }
 /** 실제 예약을 상태별로 조회합니다. */
 export async function getAdminReservations(page: number, status: ReservationStatus | '') { const { data } = await apiClient.get<AdminPage<AdminReservation>>('/admin/reservations', { params: { page, size: 10, ...(status ? { status } : {}) } }); return data; }
+/** 관리자 예약 상세 화면에 표시할 단건 정보를 조회합니다. */
+export async function getAdminReservation(id: number) { const { data } = await apiClient.get<AdminReservation>(`/admin/reservations/${id}`); return data; }
 /** 서버 도메인 규칙으로 검증되는 예약 상태 변경을 요청합니다. */
 export async function updateReservationStatus(id: number, status: ReservationStatus) { const { data } = await apiClient.patch<AdminReservation>(`/admin/reservations/${id}/status`, { status }); return data; }
 /** 예약 삭제 API는 취소가 아니라 물리 삭제와 알림을 수행합니다. */

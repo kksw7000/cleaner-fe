@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getNotificationHome,
@@ -8,6 +8,7 @@ import {
   markNotificationAsRead,
   notificationKeys,
 } from '@/features/notification/NotificationApi';
+import { getNotificationDestination } from '@/features/notification/notificationNavigation';
 import type { NotificationType } from '@/features/notification/types';
 import { useAuthStore } from '@/store/authStore';
 
@@ -34,7 +35,8 @@ function formatCreatedAt(value: string): string {
 
 /** 로그인 회원의 알림 보관함에서 목록·페이지 이동·읽음 처리를 제공합니다. */
 export default function Notifications() {
-  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const { isLoggedIn, user } = useAuthStore();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
   const homeQuery = useQuery({
@@ -115,12 +117,13 @@ export default function Notifications() {
             {pageData.notifications.length > 0 ? <div className="space-y-3">
               {pageData.notifications.map((notification) => {
                 const isUnread = notification.readAt === null;
+                const destination = getNotificationDestination(notification, user?.role);
                 return (
                   <article
                     key={notification.id}
                     className={`rounded-xl border bg-white p-5 shadow-sm ${isUnread ? 'border-blue-200' : 'border-slate-200'}`}
                   >
-                    <div className="flex items-start justify-between gap-4">
+                    <div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold text-blue-800">
@@ -128,22 +131,28 @@ export default function Notifications() {
                           </span>
                           {isUnread && <span className="h-2 w-2 rounded-full bg-blue-600" aria-label="읽지 않음" />}
                         </div>
-                        <p className="mt-2 break-words text-sm leading-6 text-slate-800">{notification.message}</p>
+                        {notification.reservationId !== null ? (
+                          <Link
+                            to={destination}
+                            onClick={(event) => {
+                              if (!isUnread) return;
+                              event.preventDefault();
+                              if (markReadMutation.isPending || markAllMutation.isPending) return;
+                              markReadMutation.mutate(notification.id, {
+                                onSuccess: () => navigate(destination),
+                              });
+                            }}
+                            className="mt-2 block break-words text-left text-sm leading-6 text-slate-800 hover:text-teal-800 hover:underline"
+                          >
+                            {notification.message}
+                          </Link>
+                        ) : (
+                          <p className="mt-2 break-words text-sm leading-6 text-slate-800">{notification.message}</p>
+                        )}
                         <time className="mt-2 block text-xs text-slate-500" dateTime={notification.createdAt}>
                           {formatCreatedAt(notification.createdAt)}
                         </time>
                       </div>
-                      {isUnread && (
-                        <button
-                          type="button"
-                          onClick={() => markReadMutation.mutate(notification.id)}
-                          disabled={markReadMutation.isPending || markAllMutation.isPending}
-                          className="shrink-0 rounded px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-                          aria-label={`${notificationLabels[notification.type]} 알림 읽음 처리`}
-                        >
-                          읽음
-                        </button>
-                      )}
                     </div>
                   </article>
                 );
