@@ -7,6 +7,7 @@ import { changeMyPassword, getMyPage, updateMyPage } from '@/features/mypage/MyP
 import { isNewPasswordValid } from '@/features/mypage/passwordValidation';
 import { cancelMyReservation, getMyReservations, type MemberReservation } from '@/features/reservation/ReservationApi';
 import { useAuthStore } from '@/store/authStore';
+import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 type Tab = 'profile' | 'reservations';
 type ReservationStatus = MemberReservation['status'];
@@ -29,33 +30,41 @@ function formatLocalDateTime(value: string): string {
   return value.replace('T', ' ').slice(0, 16);
 }
 
+function isFutureSeoulDateTime(value: string): boolean {
+  const isoValue = value.replace(' ', 'T');
+  const zonedValue = /(?:Z|[+-]\d{2}:\d{2})$/i.test(isoValue) ? isoValue : `${isoValue}+09:00`;
+  const timestamp = Date.parse(zonedValue);
+  return Number.isFinite(timestamp) && timestamp > Date.now();
+}
+
 /** 서버 프로필·예약을 보여주고 프로필, 비밀번호, 계정 변경을 실제 회원 API에 저장합니다. */
 export default function MyPage() {
   const { isLoggedIn, isInitializing, updateUser, logout } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>(() => searchParams.get('tab') === 'reservations' ? 'reservations' : 'profile');
+  const tab: Tab = searchParams.get('tab') === 'reservations' ? 'reservations' : 'profile';
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ nickname: '', phone: '' });
   const [filterStatus, setFilterStatus] = useState<ReservationStatus | 'ALL'>('ALL');
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [passwordValidationError, setPasswordValidationError] = useState('');
+  useEffect(() => {
+    if (!isLoggedIn && !isInitializing) navigate('/login', { replace: true });
+  }, [isLoggedIn, isInitializing, navigate]);
+
   const profileQuery = useQuery({ queryKey: ['my-page'], queryFn: getMyPage, enabled: isLoggedIn });
   const reservationsQuery = useQuery({ queryKey: ['my-reservations'], queryFn: getMyReservations, enabled: isLoggedIn && tab === 'reservations' });
   const cancelReservationMutation = useMutation({
     mutationFn: cancelMyReservation,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['my-reservations'] });
+      void queryClient.invalidateQueries({ queryKey: ['reservation-availability'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-reservation-slots'] });
-      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-summary'] });
-      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-period'] });
+      void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.summary });
+      void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.period() });
     },
   });
-
-  useEffect(() => {
-    if (searchParams.get('tab') === 'reservations') setTab('reservations');
-  }, [searchParams]);
 
   const profileMutation = useMutation({
     mutationFn: updateMyPage,
@@ -90,7 +99,6 @@ export default function MyPage() {
   });
 
   if (!isLoggedIn) {
-    if (!isInitializing) navigate('/login', { replace: true });
     return null;
   }
 
@@ -137,9 +145,9 @@ export default function MyPage() {
   };
 
   return <div className="min-h-screen bg-white">
-    <div className="flex min-h-[300px] items-center bg-[#0B1F3A] text-white"><div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6">
+    <div className="flex min-h-[300px] items-center bg-brand text-white"><div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6">
       <div className="flex items-center gap-4"><div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-white/10 text-xl font-black">{(profile?.name ?? '')[0]?.toUpperCase()}</div><div><h1 className="text-xl font-black">{profile?.name ?? '내 정보'}</h1><p className="text-sm text-slate-400">{profile?.email}</p></div></div>
-      <div className="mt-7 flex gap-6 border-b border-white/10">{(['profile', 'reservations'] as Tab[]).map((item) => <button key={item} onClick={() => { setTab(item); setSearchParams(item === 'reservations' ? { tab: 'reservations' } : {}, { replace: true }); }} className={`border-b-2 pb-3 text-sm font-medium ${tab === item ? 'border-white text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>{item === 'profile' ? '내 정보' : '예약 내역'}</button>)}</div>
+      <div className="mt-7 flex gap-6 border-b border-white/10">{(['profile', 'reservations'] as Tab[]).map((item) => <button key={item} onClick={() => { const nextParams = new URLSearchParams(searchParams); if (item === 'reservations') nextParams.set('tab', item); else nextParams.delete('tab'); setSearchParams(nextParams); }} className={`border-b-2 pb-3 text-sm font-medium ${tab === item ? 'border-white text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>{item === 'profile' ? '내 정보' : '예약 내역'}</button>)}</div>
     </div></div>
 
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
@@ -174,7 +182,7 @@ export default function MyPage() {
         <div className="mb-5 flex flex-wrap gap-2">{(['ALL','PENDING','APPROVED','REJECTED','COMPLETED','CANCELLED'] as const).map((status) => <button key={status} onClick={() => setFilterStatus(status)} className={`rounded px-3 py-1.5 text-xs font-medium ${filterStatus === status ? 'bg-[#0B1F3A] text-white' : 'border border-slate-200 text-slate-600 hover:border-[#0B1F3A]'}`}>{status === 'ALL' ? '전체' : statusLabels[status]}</button>)}</div>
         {reservationsQuery.isPending && <p role="status" className="py-12 text-center text-sm text-slate-500">예약 내역을 불러오는 중입니다.</p>}
         {reservationsQuery.isError && <div className="py-12 text-center"><p role="alert" className="mb-3 text-sm text-red-600">예약 내역을 불러오지 못했습니다.</p><button onClick={() => void reservationsQuery.refetch()} className="text-sm font-medium text-[#0B1F3A] underline">다시 시도</button></div>}
-        {reservationsQuery.isSuccess && <div className="space-y-3">{filteredReservations.map((reservation) => { const canCancel = (reservation.status === 'PENDING' || reservation.status === 'APPROVED') && new Date(reservation.scheduledAt.replace(' ', 'T')).getTime() > Date.now(); return <article key={reservation.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h3 className="text-sm font-bold text-[#0B1F3A]">{categoryLabels[reservation.serviceCategory]}</h3><p className="mt-1 text-sm leading-6 text-slate-600">{formatLocalDateTime(reservation.scheduledAt)} · {reservation.address}</p>{reservation.requestNote && <p className="mt-2 text-sm leading-6 text-slate-600">{reservation.requestNote}</p>}<p className="mt-2 text-xs text-slate-500">예약 신청일 {formatLocalDateTime(reservation.createdAt)}</p></div><div className="flex w-fit shrink-0 flex-wrap items-center gap-2"><span className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-bold ${statusColors[reservation.status]}`}><span aria-hidden="true" className="mr-2 h-2 w-2 rounded-full bg-current" />{statusLabels[reservation.status]}</span>{canCancel && <button type="button" disabled={cancelReservationMutation.isPending} onClick={() => { if (confirm('이 예약을 취소하시겠습니까?')) cancelReservationMutation.mutate(reservation.id); }} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">예약 취소</button>}</div></article>;})}{cancelReservationMutation.isError && <p role="alert" className="text-sm text-red-600">예약을 취소하지 못했습니다. 예약 상태를 확인한 뒤 다시 시도해 주세요.</p>}{filteredReservations.length === 0 && <div className="py-14 text-center text-slate-400"><p>{reservationsQuery.data.length === 0 ? '예약 내역이 없습니다.' : '해당 상태의 예약 내역이 없습니다.'}</p></div>}</div>}
+        {reservationsQuery.isSuccess && <div className="space-y-3">{filteredReservations.map((reservation) => { const canCancel = (reservation.status === 'PENDING' || reservation.status === 'APPROVED') && isFutureSeoulDateTime(reservation.scheduledAt); return <article key={reservation.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h3 className="text-sm font-bold text-[#0B1F3A]">{categoryLabels[reservation.serviceCategory]}</h3><p className="mt-1 text-sm leading-6 text-slate-600">{formatLocalDateTime(reservation.scheduledAt)} · {reservation.address}</p>{reservation.requestNote && <p className="mt-2 text-sm leading-6 text-slate-600">{reservation.requestNote}</p>}<p className="mt-2 text-xs text-slate-500">예약 신청일 {formatLocalDateTime(reservation.createdAt)}</p></div><div className="flex w-fit shrink-0 flex-wrap items-center gap-2"><span className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-bold ${statusColors[reservation.status]}`}><span aria-hidden="true" className="mr-2 h-2 w-2 rounded-full bg-current" />{statusLabels[reservation.status]}</span>{canCancel && <button type="button" disabled={cancelReservationMutation.isPending} onClick={() => { if (confirm('이 예약을 취소하시겠습니까?')) cancelReservationMutation.mutate(reservation.id); }} className="rounded-full border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">예약 취소</button>}</div></article>;})}{cancelReservationMutation.isError && <p role="alert" className="text-sm text-red-600">예약을 취소하지 못했습니다. 예약 상태를 확인한 뒤 다시 시도해 주세요.</p>}{filteredReservations.length === 0 && <div className="py-14 text-center text-slate-400"><p>{reservationsQuery.data.length === 0 ? '예약 내역이 없습니다.' : '해당 상태의 예약 내역이 없습니다.'}</p></div>}</div>}
       </section>}
     </div>
   </div>;

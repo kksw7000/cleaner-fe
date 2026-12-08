@@ -14,6 +14,12 @@ const authRefreshClient = axios.create({
 });
 
 let refreshRequest: { generation: number; promise: Promise<string> } | null = null;
+const authEndpointsWithoutRefresh = new Set([
+  '/api/auth/login',
+  '/api/auth/signup',
+  '/api/auth/logout',
+  '/api/auth/refresh',
+]);
 
 /** Refresh Token 쿠키로 Access Token을 갱신하고 동시 만료 요청은 하나의 요청으로 합칩니다. */
 export function refreshAccessToken(): Promise<string> {
@@ -60,7 +66,7 @@ apiClient.interceptors.response.use(
     }
 
     const config = error.config as InternalAxiosRequestConfig & { _retry?: boolean; _sessionGeneration?: number };
-    if (config._retry || config.url?.startsWith("/api/auth/")) {
+    if (config._retry || authEndpointsWithoutRefresh.has(config.url ?? '')) {
       return Promise.reject(error);
     }
 

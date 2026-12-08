@@ -2,25 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { categoryLabels } from '@/data/mockData';
-import { getServices } from '@/features/admin/AdminApi';
 import { createReservation, getMonthlyAvailability } from '@/features/reservation/ReservationApi';
 import { toReservationCreateRequest } from '@/features/reservation/ReservationRequest';
 import { useAuthStore } from '@/store/authStore';
 import type { ReservationTimeSlot } from '@/features/reservation/ReservationApi';
+import type { ServiceCategory } from '@/data/mockData';
 import axios from 'axios';
+import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 /** 브라우저 위치와 무관하게 서버 예약 정책과 같은 한국 달력 날짜를 반환합니다. */
-function getKoreaTodayValue(): string {
+function getKoreaTodayValue(now = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date());
+  }).formatToParts(now);
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
 
 /** Asia/Seoul의 현재 시각을 정시 슬롯과 비교할 HH:mm 값으로 반환합니다. */
-function getKoreaTimeValue(): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+function getKoreaTimeValue(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 }
 
 /** 서비스 카탈로그와 날짜 가용성을 확인하고 성공한 예약만 완료 화면으로 연결합니다. */
@@ -36,10 +37,10 @@ export default function Reservation() {
   });
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [form, setForm] = useState({
-    contactName: '', contactPhone: '', serviceId: '', date: '', time: '10:00', address: '', requestNote: '',
+    contactName: '', contactPhone: '', serviceCategory: null as ServiceCategory | null, date: '', time: '10:00', address: '', requestNote: '',
   });
+  const [timeSelectionError, setTimeSelectionError] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const servicesQuery = useQuery({ queryKey: ['services'], queryFn: () => getServices() });
   const availabilityQuery = useQuery({
     queryKey: ['reservation-availability', calendarMonth.getFullYear(), calendarMonth.getMonth() + 1],
     queryFn: () => getMonthlyAvailability(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1),
@@ -50,6 +51,8 @@ export default function Reservation() {
     onSuccess: () => {
       setSubmitted(true);
       void queryClient.invalidateQueries({ queryKey: ['my-reservations'] });
+      void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.summary });
+      void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.period() });
       void queryClient.invalidateQueries({ queryKey: ['reservation-availability'] });
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: ['reservation-availability'] }),
@@ -78,11 +81,22 @@ export default function Reservation() {
   /** 달력 날짜를 API가 반환하는 ISO 날짜 키와 같은 형식으로 만듭니다. */
   const formatDateValue = (date: Date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+  /** 로그인·조회 성공·당월·미래·API 가용성을 함께 확인해 달력 날짜 선택 가능 여부를 판단합니다. */
+  const canSelectDate = (date: Date) => {
+    const dateValue = formatDateValue(date);
+    const isCurrentMonth = date.getMonth() === calendarMonth.getMonth();
+    const isPast = dateValue < todayValue;
+    const isAvailable = availability.get(dateValue)?.available === true;
+    return isCurrentMonth && !isPast && isAvailable && availabilityQuery.isSuccess && isLoggedIn;
+  };
+  const hasSelectableDate = isLoggedIn && availabilityQuery.isSuccess
+    && calendarDays.some((day) => canSelectDate(day));
+
   const selectedDateLabel = form.date
     ? new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
       .format(new Date(`${form.date}T00:00:00`))
     : '';
-  const selectedService = servicesQuery.data?.find((service) => String(service.id) === form.serviceId);
 
   /** 로그인과 날짜 가용성·상품 선택을 확인한 뒤 DTO에 정의된 요청만 서버로 보냅니다. */
   const handleSubmit = (event: React.FormEvent) => {
@@ -91,12 +105,20 @@ export default function Reservation() {
       navigate('/login', { state: { from: '/reservation' } });
       return;
     }
-    if (!selectedService || !form.date || !selectedSlot?.available || (form.date === getKoreaTodayValue() && form.time <= getKoreaTimeValue())) {
+    const now = new Date();
+    const today = getKoreaTodayValue(now);
+    const currentTime = getKoreaTimeValue(now);
+    if (!form.serviceCategory || !form.date || form.date < today) {
       setCalendarOpen(!form.date || availability.get(form.date)?.available !== true);
       return;
     }
+    if (!form.time || !selectedSlot?.available || (form.date === today && form.time <= currentTime)) {
+      setTimeSelectionError(true);
+      return;
+    }
+    setTimeSelectionError(false);
     reservationMutation.mutate(toReservationCreateRequest({
-      serviceCategory: selectedService.category,
+      serviceCategory: form.serviceCategory,
       date: form.date,
       time: form.time,
       address: form.address,
@@ -119,31 +141,30 @@ export default function Reservation() {
       <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#0B1F3A] text-3xl text-white">✓</div>
       <h2 className="mb-2 text-2xl font-black text-[#0B1F3A]">예약이 확정되었습니다.</h2>
       <p className="mb-6 text-sm text-slate-500">선택한 일정으로 예약이 자동 확정되었습니다. 마이페이지에서 내역을 확인할 수 있습니다.</p>
-      <div className="flex justify-center gap-3"><Link to="/mypage" className="rounded bg-[#0B1F3A] px-6 py-2.5 text-sm font-semibold text-white">예약 내역 보기</Link><Link to="/services" className="rounded border px-6 py-2.5 text-sm text-slate-600">서비스 둘러보기</Link></div>
+      <div className="flex justify-center gap-3"><Link to="/mypage?tab=reservations" className="rounded bg-[#0B1F3A] px-6 py-2.5 text-sm font-semibold text-white">예약 내역 보기</Link><Link to="/services" className="rounded border px-6 py-2.5 text-sm text-slate-600">서비스 둘러보기</Link></div>
     </div></div>;
   }
 
   return <div className="bg-white">
-    <div className="flex min-h-[340px] items-center bg-[#0B1F3A] text-white"><div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6"><p className="mb-3 text-xs font-semibold tracking-[0.2em] text-slate-400">서비스 신청</p><h1 className="text-4xl font-black md:text-5xl">청소 서비스 예약</h1><p className="mt-3 max-w-lg text-sm text-slate-300">예약 가능 날짜를 확인해 신청해 주세요.</p></div></div>
+    <div className="flex min-h-[340px] items-center bg-brand text-white"><div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6"><p className="mb-3 text-xs font-semibold tracking-[0.2em] text-slate-400">서비스 신청</p><h1 className="text-4xl font-black md:text-5xl">청소 서비스 예약</h1><p className="mt-3 max-w-lg text-sm text-slate-300">예약 가능 날짜를 확인해 신청해 주세요.</p></div></div>
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
       {!isLoggedIn && <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">예약 신청을 위해 <Link to="/login" state={{ from: '/reservation' }} className="font-semibold underline">로그인</Link>해 주세요. 날짜 가용성은 로그인 후 확인할 수 있습니다.</div>}
-      {servicesQuery.isPending && <p role="status" className="mb-4 text-sm text-slate-500">서비스 목록을 불러오는 중입니다.</p>}
-      {servicesQuery.isError && <p role="alert" className="mb-4 text-sm text-red-600">서비스 목록을 불러오지 못했습니다. 예약을 신청할 수 없습니다.</p>}
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div><label htmlFor="reservation-name" className="mb-1.5 block text-xs font-semibold text-slate-500">이름</label><input id="reservation-name" required maxLength={30} value={form.contactName} onChange={(event) => setForm({ ...form, contactName: event.target.value })} className="w-full rounded border border-slate-200 px-4 py-3 text-sm" placeholder="이름을 입력하세요" /></div>
         <div><label htmlFor="reservation-phone" className="mb-1.5 block text-xs font-semibold text-slate-500">연락처</label><input id="reservation-phone" required pattern="01[016789]-?[0-9]{3,4}-?[0-9]{4}" maxLength={13} value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} className="w-full rounded border border-slate-200 px-4 py-3 text-sm" placeholder="010-0000-0000" /></div>
-        <div className="sm:col-span-2"><label htmlFor="reservation-service" className="mb-1.5 block text-xs font-semibold text-slate-500">청소 서비스</label><select id="reservation-service" required value={form.serviceId} onChange={(event) => setForm({ ...form, serviceId: event.target.value })} disabled={!servicesQuery.isSuccess || servicesQuery.data.length === 0} className="w-full rounded border border-slate-200 bg-white px-4 py-3 text-sm"><option value="">서비스를 선택하세요</option>{servicesQuery.data?.map((service) => <option key={service.id} value={service.id}>{service.name} · {categoryLabels[service.category]} · ₩{service.price.toLocaleString()}</option>)}</select>{servicesQuery.isSuccess && servicesQuery.data.length === 0 && <p className="mt-2 text-xs text-slate-500">선택할 수 있는 서비스가 없습니다.</p>}</div>
+        <div className="sm:col-span-2"><label htmlFor="reservation-service" className="mb-1.5 block text-xs font-semibold text-slate-500">Service category</label><select id="reservation-service" required value={form.serviceCategory ?? ""} onChange={(event) => setForm({ ...form, serviceCategory: (event.target.value || null) as ServiceCategory | null })} className="w-full rounded border border-slate-200 bg-white px-4 py-3 text-sm"><option value="">Select a category</option>{(Object.keys(categoryLabels) as ServiceCategory[]).map((category) => <option key={category} value={category}>{categoryLabels[category]}</option>)}</select></div>
         <div className="relative"><label htmlFor="reservation-date" className="mb-1.5 block text-xs font-semibold text-slate-500">희망 날짜</label><input id="reservation-date" ref={dateInputRef} type="text" aria-required="true" readOnly aria-haspopup="dialog" aria-expanded={calendarOpen} placeholder="날짜를 선택하세요" value={selectedDateLabel} onClick={() => setCalendarOpen(!calendarOpen)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCalendarOpen(!calendarOpen); } }} className="w-full cursor-pointer rounded border border-slate-200 px-4 py-3 text-sm" />
           {calendarOpen && <div role="dialog" aria-label="날짜 선택" className="absolute left-0 top-full z-20 mt-2 w-full min-w-[280px] rounded-lg border border-slate-200 bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between"><button type="button" aria-label="이전 달" onClick={() => moveMonth(-1)} className="rounded px-3 py-1 text-slate-600 hover:bg-slate-100">‹</button><span className="font-semibold text-[#0B1F3A]">{new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' }).format(calendarMonth)}</span><button type="button" aria-label="다음 달" onClick={() => moveMonth(1)} className="rounded px-3 py-1 text-slate-600 hover:bg-slate-100">›</button></div>
             {isLoggedIn && availabilityQuery.isPending && <p role="status" className="mb-2 text-center text-xs text-slate-500">예약 가능 날짜를 확인하는 중입니다.</p>}{isLoggedIn && availabilityQuery.isError && <p role="alert" className="mb-2 text-center text-xs text-red-600">날짜 정보를 불러오지 못했습니다.</p>}{!isLoggedIn && <p className="mb-2 text-center text-xs text-slate-500">로그인 후 예약 가능 날짜를 확인할 수 있습니다.</p>}
-            <div className="grid grid-cols-7 text-center text-xs text-slate-500">{['일','월','화','수','목','금','토'].map((day) => <span key={day} className="py-2">{day}</span>)}</div><div className="grid grid-cols-7 gap-y-1 text-center">{calendarDays.map((day) => { const dateValue = formatDateValue(day); const isCurrentMonth = day.getMonth() === calendarMonth.getMonth(); const isPast = dateValue < todayValue; const isAvailable = availability.get(dateValue)?.available === true; const canSelect = isCurrentMonth && !isPast && isAvailable && availabilityQuery.isSuccess && isLoggedIn; const isSelected = dateValue === form.date; return <button key={dateValue} type="button" disabled={!canSelect} aria-pressed={isSelected} aria-label={`${dateValue}${isAvailable ? ' 예약 가능' : ' 예약 불가'}`} onClick={() => { setForm({ ...form, date: dateValue }); setCalendarOpen(false); dateInputRef.current?.focus(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm ${isSelected ? 'bg-[#0B1F3A] text-white' : canSelect ? 'text-slate-700 hover:bg-slate-100' : 'cursor-default text-slate-300'}`}>{day.getDate()}</button>; })}</div>
+            {isLoggedIn && availabilityQuery.isSuccess && !hasSelectableDate && <p className="mb-2 text-center text-xs text-amber-700">이 달에는 예약 가능한 날짜가 없습니다</p>}
+            <div className="grid grid-cols-7 text-center text-xs text-slate-500">{['일','월','화','수','목','금','토'].map((day) => <span key={day} className="py-2">{day}</span>)}</div><div className="grid grid-cols-7 gap-y-1 text-center">{calendarDays.map((day) => { const dateValue = formatDateValue(day); const isAvailable = availability.get(dateValue)?.available === true; const canSelect = canSelectDate(day); const isSelected = dateValue === form.date; return <button key={dateValue} type="button" disabled={!canSelect} aria-pressed={isSelected} aria-label={`${dateValue}${isAvailable ? ' 예약 가능' : ' 예약 불가'}`} onClick={() => { const now = new Date(); const slot = availability.get(dateValue)?.slots?.find((item) => item.time.slice(0, 5) === form.time); const timeIsValid = slot?.available && !(dateValue === getKoreaTodayValue(now) && form.time <= getKoreaTimeValue(now)); setForm({ ...form, date: dateValue, time: timeIsValid ? form.time : "" }); setTimeSelectionError(false); setCalendarOpen(false); dateInputRef.current?.focus(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm ${isSelected ? 'bg-[#0B1F3A] text-white' : canSelect ? 'text-slate-700 hover:bg-slate-100' : 'cursor-default text-slate-300'}`}>{day.getDate()}</button>; })}</div>
           </div>}
         </div>
-        <div><label htmlFor="reservation-time" className="mb-1.5 block text-xs font-semibold text-slate-500">희망 시간</label><select id="reservation-time" value={form.time} onChange={(event) => setForm({ ...form, time: event.target.value })} className="w-full rounded border border-slate-200 bg-white px-4 py-3 text-sm">{availableTimes.map((time) => { const slot = selectedDaySlots?.find((item) => item.time.slice(0, 5) === time); const pastToday = form.date === todayValue && time <= getKoreaTimeValue(); const unavailable = !!form.date && (!slot?.available || pastToday); return <option key={time} value={time} disabled={unavailable}>{time}{slot?.locked ? ' · 예약 불가' : slot?.reserved ? ' · 예약됨' : pastToday ? ' · 지난 시간' : ''}</option>; })}</select>{form.date && selectedDay && !selectedDaySlots && <p role="alert" className="mt-1 text-xs text-red-600">예약 시간 정보를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.</p>}{form.date && selectedDay && selectedDaySlots?.length === 0 && <p className="mt-1 text-xs text-amber-700">선택한 날짜에 예약 가능한 시간이 없습니다.</p>}{form.date && !selectedDay?.available && <p className="mt-1 text-xs text-amber-700">선택한 날짜에는 예약 가능한 시간이 없습니다.</p>}</div>
+        <div><label htmlFor="reservation-time" className="mb-1.5 block text-xs font-semibold text-slate-500">희망 시간</label><select id="reservation-time" value={form.time} onChange={(event) => { setForm({ ...form, time: event.target.value }); setTimeSelectionError(false); }} className="w-full rounded border border-slate-200 bg-white px-4 py-3 text-sm"><option value="">시간을 선택하세요</option>{availableTimes.map((time) => { const slot = selectedDaySlots?.find((item) => item.time.slice(0, 5) === time); const pastToday = form.date === todayValue && time <= getKoreaTimeValue(); const unavailable = !!form.date && (!slot?.available || pastToday); return <option key={time} value={time} disabled={unavailable}>{time}{slot?.locked ? ' · 예약 불가' : slot?.reserved ? ' · 예약됨' : pastToday ? ' · 지난 시간' : ''}</option>; })}</select>{timeSelectionError && <p role="alert" className="mt-1 text-xs text-red-600">예약 가능한 시간을 선택해 주세요.</p>}{form.date && selectedDay && !selectedDaySlots && <p role="alert" className="mt-1 text-xs text-red-600">예약 시간 정보를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.</p>}{form.date && selectedDay && selectedDaySlots?.length === 0 && <p className="mt-1 text-xs text-amber-700">선택한 날짜에 예약 가능한 시간이 없습니다.</p>}{form.date && !selectedDay?.available && <p className="mt-1 text-xs text-amber-700">선택한 날짜에는 예약 가능한 시간이 없습니다.</p>}</div>
         <div className="sm:col-span-2"><label htmlFor="reservation-address" className="mb-1.5 block text-xs font-semibold text-slate-500">서비스 주소</label><input id="reservation-address" required maxLength={200} value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} className="w-full rounded border border-slate-200 px-4 py-3 text-sm" placeholder="주소를 입력하세요" /></div>
         <div className="sm:col-span-2"><label htmlFor="reservation-note" className="mb-1.5 block text-xs font-semibold text-slate-500">요청 사항</label><textarea id="reservation-note" rows={4} maxLength={2000} value={form.requestNote} onChange={(event) => setForm({ ...form, requestNote: event.target.value })} className="w-full resize-none rounded border border-slate-200 px-4 py-3 text-sm" placeholder="특별 요청 사항이나 출입 방법을 입력하세요." /></div>
-        {reservationMutation.isError && <p role="alert" className="sm:col-span-2 rounded bg-red-50 p-3 text-sm text-red-700">{serverError ?? '예약 신청에 실패했습니다. 다시 시도해 주세요.'} 예약 현황을 새로 확인했습니다.</p>}
-        <div className="sm:col-span-2"><button type="submit" disabled={reservationMutation.isPending || servicesQuery.isPending || servicesQuery.isError || !servicesQuery.data?.length} className="w-full rounded bg-[#0B1F3A] py-4 font-black tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50">{reservationMutation.isPending ? '예약 신청 중입니다…' : '예약 신청하기'}</button><p className="mt-3 text-center text-xs text-slate-400">예약 날짜는 서버의 가능 여부를 확인한 뒤 신청됩니다.</p></div>
+        {reservationMutation.isError && <p role="alert" className="sm:col-span-2 rounded bg-red-50 p-3 text-sm text-red-700">{serverError ?? '예약 신청에 실패했습니다. 다시 시도해 주세요.'}</p>}
+        <div className="sm:col-span-2"><button type="submit" disabled={reservationMutation.isPending} className="w-full rounded bg-[#0B1F3A] py-4 font-black tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50">{reservationMutation.isPending ? '예약 신청 중입니다…' : '예약 신청하기'}</button><p className="mt-3 text-center text-xs text-slate-400">예약 날짜는 서버의 가능 여부를 확인한 뒤 신청됩니다.</p></div>
       </form>
     </div>
   </div>;

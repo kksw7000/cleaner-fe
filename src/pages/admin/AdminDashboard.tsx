@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getAdminDashboard, type AdminDashboardBucket, type DashboardPeriod } from '@/features/admin/AdminApi';
+import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 const periodOptions: { value: DashboardPeriod; label: string }[] = [
   { value: 'WEEK', label: '최근 1주' },
@@ -10,14 +11,24 @@ const periodOptions: { value: DashboardPeriod; label: string }[] = [
 ];
 
 const statusLabels: Record<string, string> = {
+  PENDING: '대기',
   APPROVED: '승인', REJECTED: '거절', CANCELLED: '취소', COMPLETED: '완료',
 };
 
 /** 관리 대시보드의 누적 현황과 선택 기간의 서버 집계 그래프를 표시합니다. */
+function normalizeReservationStatuses(counts: Record<string, number>): [string, number][] {
+  const normalized: Record<string, number> = {};
+  for (const [status, count] of Object.entries(counts)) {
+    const key = status === 'CANCELED' ? 'CANCELLED' : status;
+    normalized[key] = (normalized[key] ?? 0) + count;
+  }
+  return Object.entries(normalized);
+}
+
 export default function AdminDashboard() {
   const [period, setPeriod] = useState<DashboardPeriod>('WEEK');
-  const summaryQuery = useQuery({ queryKey: ['admin-dashboard-summary'], queryFn: () => getAdminDashboard('MONTH') });
-  const periodQuery = useQuery({ queryKey: ['admin-dashboard-period', period], queryFn: () => getAdminDashboard(period) });
+  const summaryQuery = useQuery({ queryKey: adminDashboardQueryKeys.summary, queryFn: () => getAdminDashboard('MONTH') });
+  const periodQuery = useQuery({ queryKey: adminDashboardQueryKeys.period(period), queryFn: () => getAdminDashboard(period) });
   const summary = summaryQuery.data;
   const statistics = periodQuery.data?.periodStatistics;
   const cards = summary ? [['회원', summary.members], ['서비스', summary.services], ['게시글', summary.boards], ['예약', summary.reservations]] as const : [];
@@ -29,7 +40,7 @@ export default function AdminDashboard() {
       {summaryQuery.isPending && <p role="status" className="py-8 text-center text-sm text-slate-500">누적 현황을 불러오는 중입니다.</p>}
       {summaryQuery.isError && <p role="alert" className="py-8 text-center text-sm text-red-600">누적 현황을 불러오지 못했습니다.</p>}
       {summary && <><div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{cards.map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value.toLocaleString()}</p></div>)}</div>
-        <div className="rounded-xl border border-slate-200 bg-white p-6"><h3 className="mb-3 text-sm font-bold">전체 예약 상태</h3><div className="grid grid-cols-2 gap-x-8 sm:grid-cols-3 lg:grid-cols-6">{Object.entries(summary.reservationsByStatus).filter(([status]) => status !== 'CANCELED' && status !== 'PENDING').map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{summary.reservations === 0 && <p className="mt-3 text-sm text-slate-500">예약 데이터가 없습니다.</p>}</div></>}
+        <div className="rounded-xl border border-slate-200 bg-white p-6"><h3 className="mb-3 text-sm font-bold">전체 예약 상태</h3><div className="grid grid-cols-2 gap-x-8 sm:grid-cols-3 lg:grid-cols-6">{normalizeReservationStatuses(summary.reservationsByStatus).map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{summary.reservations === 0 && <p className="mt-3 text-sm text-slate-500">예약 데이터가 없습니다.</p>}</div></>}
     </section>
 
     <section aria-labelledby="admin-period-title" className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
@@ -39,8 +50,8 @@ export default function AdminDashboard() {
       {statistics && <><p className="mb-4 text-xs text-slate-500">{statistics.periodLabel}: {statistics.startInclusive.slice(0, 10)}부터 {statistics.endExclusive.slice(0, 10)} 직전까지 생성된 데이터</p>
         {statistics.membersWithoutCreatedAt > 0 && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">기존 회원 {statistics.membersWithoutCreatedAt.toLocaleString()}명은 가입 시각 이력이 없어 기간별 신규 회원 통계에서 제외됩니다.</p>}
         <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">{[['신규 회원', statistics.members], ['신규 게시글', statistics.boards], ['예약 신청', statistics.reservations]].map(([label, count]) => <div key={label} className="rounded-lg bg-slate-50 p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-slate-900">{count.toLocaleString()}</p></div>)}</div>
-        <div className="mb-6 rounded-lg border border-slate-100 p-4"><h3 className="mb-2 text-sm font-bold">기간 내 예약 상태</h3><p className="mb-3 text-xs text-slate-500">예약 생성 시각(createdAt)이 선택 기간에 포함된 예약을 상태별로 집계합니다.</p><div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-6">{Object.entries(statistics.reservationsByStatus).filter(([status]) => status !== 'CANCELED' && status !== 'PENDING').map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{statistics.reservations === 0 && <p className="mt-3 text-xs text-slate-500">해당 기간에 생성된 예약이 없습니다.</p>}</div>
-        {statistics.buckets.every((bucket) => bucket.members + bucket.boards + bucket.reservations === 0) && <p className="mb-2 text-center text-xs text-slate-500">선택 기간의 신규 데이터가 없어 그래프에 0건으로 표시합니다.</p>}
+        <div className="mb-6 rounded-lg border border-slate-100 p-4"><h3 className="mb-2 text-sm font-bold">기간 내 예약 상태</h3><p className="mb-3 text-xs text-slate-500">예약 생성 시각(createdAt)이 선택 기간에 포함된 예약을 상태별로 집계합니다.</p><div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-6">{normalizeReservationStatuses(statistics.reservationsByStatus).map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{statistics.reservations === 0 && <p className="mt-3 text-xs text-slate-500">해당 기간에 생성된 예약이 없습니다.</p>}</div>
+        {statistics.buckets.length > 0 && statistics.buckets.every((bucket) => bucket.members + bucket.boards + bucket.reservations === 0) && <p className="mb-2 text-center text-xs text-slate-500">선택 기간의 신규 데이터가 없어 그래프에 0건으로 표시합니다.</p>}
         <div className="space-y-5">{(['members', 'boards', 'reservations'] as const).map((metric) => <TrendChart key={metric} metric={metric} buckets={statistics.buckets} period={period} />)}</div>
       </>}
     </section>

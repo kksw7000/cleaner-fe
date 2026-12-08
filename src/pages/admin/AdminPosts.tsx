@@ -19,7 +19,7 @@ export default function AdminPosts() {
   });
   const noticeMutation = useMutation({
     mutationFn: ({ id, notice }: { id: number; notice: boolean }) => updateAdminNotice(id, notice),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['admin-boards'] }); void queryClient.invalidateQueries({ queryKey: ['boards'] }); },
+    onSuccess: (_data, variables) => { void queryClient.invalidateQueries({ queryKey: ['admin-boards'] }); void queryClient.invalidateQueries({ queryKey: ['boards'] }); void queryClient.invalidateQueries({ queryKey: ['board', variables.id] }); },
   });
   const boards = boardsQuery.data;
 

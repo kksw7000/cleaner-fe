@@ -58,6 +58,8 @@ export default function Header() {
   const handleLogout = () => {
     // 다른 계정으로 전환할 때 이전 회원의 알림 캐시가 노출되지 않도록 먼저 제거합니다.
     queryClient.removeQueries({ queryKey: notificationKeys.all });
+    queryClient.removeQueries({ queryKey: ['my-page'] });
+    queryClient.removeQueries({ queryKey: ['my-reservations'] });
     logout();
     void logoutFromServer().catch((error: unknown) => {
       console.error('로그아웃 쿠키를 서버에서 만료하지 못했습니다.', error);

@@ -3,19 +3,33 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { categoryLabels, categoryIcons } from '@/data/mockData';
 import { categoryPhotos } from '@/data/photoData';
 import { useAuthStore } from '@/store/authStore';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getServices } from '@/features/admin/AdminApi';
+import { createReservation } from '@/features/reservation/ReservationApi';
+import { toReservationCreateRequest } from '@/features/reservation/ReservationRequest';
+import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 /** 목업 서비스 상세 정보와 예약 신청 폼을 표시합니다. */
 export default function ServiceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuthStore();
+  const queryClient = useQueryClient();
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: () => getServices() });
 
   const service = servicesQuery.data?.find((item) => item.id === Number(id));
-  const [form, setForm] = useState({ date: '', time: '10:00', address: '', memo: '' });
+  const [form, setForm] = useState({ contactName: '', contactPhone: '', date: '', time: '10:00', address: '', memo: '' });
   const [submitted, setSubmitted] = useState(false);
+  const reservationMutation = useMutation({
+    mutationFn: createReservation,
+    onSuccess: () => {
+      setSubmitted(true);
+      void queryClient.invalidateQueries({ queryKey: ['my-reservations'] });
+      void queryClient.invalidateQueries({ queryKey: ['reservation-availability'] });
+      void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.summary });
+      void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.period() });
+    },
+  });
 
   if (servicesQuery.isPending) return <p role="status" className="py-16 text-center">서비스를 불러오는 중입니다.</p>;
   if (servicesQuery.isError) return <p role="alert" className="py-16 text-center text-red-600">서비스 정보를 불러오지 못했습니다.</p>;
@@ -39,7 +53,15 @@ export default function ServiceDetail() {
       navigate('/login', { state: { from: `/services/detail/${id}` } });
       return;
     }
-    setSubmitted(true);
+    reservationMutation.mutate(toReservationCreateRequest({
+      serviceCategory: service.category,
+      date: form.date,
+      time: form.time,
+      address: form.address,
+      contactName: form.contactName,
+      contactPhone: form.contactPhone,
+      requestNote: form.memo,
+    }));
   };
 
   if (submitted) {
@@ -123,6 +145,14 @@ export default function ServiceDetail() {
                 </div>
               )}
               <form onSubmit={handleBook} className="space-y-4">
+                <div>
+                  <label className="text-xs font-medium text-slate-500 block mb-1">이름</label>
+                  <input type="text" required maxLength={30} value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-500 block mb-1">연락처</label>
+                  <input type="tel" required maxLength={20} value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]" />
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-medium text-slate-500 block mb-1">날짜</label>
@@ -148,10 +178,11 @@ export default function ServiceDetail() {
                     <div className="text-xs text-slate-400">총 금액</div>
                     <div className="font-black text-[#0B1F3A]" style={{ fontFamily: 'Outfit' }}>₩{service.price.toLocaleString()}</div>
                   </div>
-                  <button type="submit" className="px-6 py-2.5 bg-[#0B1F3A] text-white font-bold rounded text-sm hover:bg-[#060F1E] transition-colors">
+                  <button type="submit" disabled={reservationMutation.isPending} className="px-6 py-2.5 bg-[#0B1F3A] text-white font-bold rounded text-sm hover:bg-[#060F1E] transition-colors">
                     {isLoggedIn ? '예약 신청' : '로그인 후 예약'}
                   </button>
                 </div>
+                {reservationMutation.isError && <p role="alert" className="text-sm text-red-600">?? ??? ??????. ?? ??? ???? ?? ??? ???.</p>}
               </form>
             </div>
           </div>
