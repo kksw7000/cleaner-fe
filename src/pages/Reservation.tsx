@@ -139,7 +139,7 @@ export default function Reservation() {
   if (submitted) {
     return <div className="flex min-h-screen items-center justify-center bg-white p-6"><div className="max-w-md text-center">
       <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#0B1F3A] text-3xl text-white">✓</div>
-      <h2 className="mb-2 text-2xl font-black text-[#0B1F3A]">예약이 확정되었습니다.</h2>
+      <h2 className="mb-2 text-2xl font-black text-[#0B1F3A]">예약이 완료되었습니다.</h2>
       <p className="mb-6 text-sm text-slate-500">선택한 일정으로 예약이 자동 확정되었습니다. 마이페이지에서 내역을 확인할 수 있습니다.</p>
       <div className="flex justify-center gap-3"><Link to="/mypage?tab=reservations" className="rounded bg-[#0B1F3A] px-6 py-2.5 text-sm font-semibold text-white">예약 내역 보기</Link><Link to="/services" className="rounded border px-6 py-2.5 text-sm text-slate-600">서비스 둘러보기</Link></div>
     </div></div>;
