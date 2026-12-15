@@ -8,6 +8,7 @@
 
 @theme {
   --color-brand: #0B1F3A;
+  --color-brand-dark: #060F1E;
   --font-sans: "Clean Sans", "Noto Sans KR", Arial, sans-serif;
 }
 
@@ -50,9 +51,25 @@ body {
   }
 }
 
+.service-slide-enter {
+  animation: service-slide-enter 280ms ease-out both;
+}
+
+@keyframes service-slide-enter {
+  from {
+    opacity: 0.55;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .strip-left,
-  .strip-right {
+  .strip-right,
+  .service-slide-enter {
     animation: none;
   }
 }

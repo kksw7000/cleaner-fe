@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { categoryLabels, categoryIcons, type ServiceCategory } from '@/data/serviceCatalog';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { categoryIcons, categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
-import { useQuery } from '@tanstack/react-query';
-import { getServices } from '@/features/admin/AdminApi';
 
-const PHOTOS_PER_PAGE = 9;
+/** Before/After를 분리하지 않고 한 화면에서 함께 전환하는 작업 사진 쌍입니다. */
+interface PhotoPair {
+  before: string;
+  after: string;
+}
 
 const categoryDescriptions: Record<ServiceCategory, string> = {
   MATTRESS: '자외선 살균과 고온 스팀으로 매트리스의 진드기, 알레르기 유발 물질, 세균과 냄새를 제거해 새것처럼 쾌적하게 관리합니다.',
@@ -19,183 +21,216 @@ const categoryDescriptions: Record<ServiceCategory, string> = {
   ESTATE_CLEANING: '유품과 생활용품을 세심하게 분류·정리하고 공간을 깨끗하게 정돈해 드립니다.',
 };
 
+/** 카테고리 화면에 표시할 기본 가격이며, 유품 정리는 요청에 따라 합리적인 시작가로 설정합니다. */
+const categoryPrices: Record<ServiceCategory, number> = {
+  MATTRESS: 89000,
+  FABRIC: 95000,
+  MOVE_IN: 150000,
+  APPLIANCE: 70000,
+  CONSTRUCTION: 120000,
+  COMMERCIAL: 300000,
+  WAX_COATING: 100000,
+  REGULAR_CLEANING: 90000,
+  ESTATE_CLEANING: 180000,
+};
+
+/** 기존 카테고리 사진 식별자를 원본 비율을 유지하는 이미지 주소로 변환합니다. */
+function getPhotoUrl(photoId: string): string {
+  return photoId.startsWith('/')
+    ? photoId
+    : `https://images.unsplash.com/${photoId}?w=900&auto=format`;
+}
+
 /** 공통 카테고리 화면을 특정 경로에 재사용할 때 선택적으로 고정 분류를 전달합니다. */
 interface CategoryPageProps {
   categoryOverride?: ServiceCategory;
 }
 
-/** 분류 설명, 현재 카탈로그 서비스, 실패 이미지를 제외한 작업 사진을 보여줍니다. */
+/** 카테고리 소개, 기본 가격과 Before/After 슬라이더를 표시합니다. */
 export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
   const { category } = useParams<{ category: string }>();
-  // 개별 서비스 경로는 고정 분류를 우선하고, 동적 경로는 URL 값을 분류 키로 사용합니다.
   const catKey = categoryOverride ?? (category?.toUpperCase() as ServiceCategory) ?? null;
-
-  const [page, setPage] = useState(1);
+  const [currentSlide, setCurrentSlide] = useState(0);
   const [failedPhotoIds, setFailedPhotoIds] = useState<string[]>([]);
-  const servicesQuery = useQuery({ queryKey: ['services', catKey], queryFn: () => getServices(catKey ?? undefined), enabled: Boolean(catKey && categoryLabels[catKey]) });
+
+  // 동적 카테고리 경로를 이동할 때 이전 화면의 슬라이드와 이미지 오류 상태를 초기화합니다.
+  useEffect(() => {
+    setCurrentSlide(0);
+    setFailedPhotoIds([]);
+  }, [catKey]);
 
   if (!catKey || !categoryLabels[catKey]) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <p className="text-slate-500 mb-4">서비스 카테고리를 찾을 수 없습니다.</p>
-          <Link to="/services" className="text-[#0B1F3A] hover:underline font-medium">← 서비스 목록으로</Link>
+          <p className="mb-4 text-slate-500">서비스 카테고리를 찾을 수 없습니다.</p>
+          <Link to="/services" className="font-medium text-brand hover:underline">← 서비스 목록으로</Link>
         </div>
       </div>
     );
   }
 
   const photos = categoryPhotos[catKey];
-  const visiblePhotos = photos.filter((id) => id && !failedPhotoIds.includes(id));
-  const totalPages = Math.ceil(visiblePhotos.length / PHOTOS_PER_PAGE);
-  // 이미지 로드 실패로 사진 수가 줄어도 현재 페이지를 유효한 범위에 유지합니다.
-  // 이미지 로드 실패 후 페이지 수가 줄어도 slice 범위가 마지막 페이지를 넘지 않게 합니다.
-  const currentPage = Math.min(Math.max(page, 1), Math.max(totalPages, 1));
-  const pagePhotos = visiblePhotos.slice((currentPage - 1) * PHOTOS_PER_PAGE, currentPage * PHOTOS_PER_PAGE);
-  const relatedServices = servicesQuery.data ?? [];
+  const photoPairs: PhotoPair[] = Array.from({ length: Math.floor(photos.length / 2) }, (_, index) => ({
+    before: photos[index * 2],
+    after: photos[index * 2 + 1],
+  }));
+  const availableSlides = photoPairs.filter(
+    ({ before, after }) => !failedPhotoIds.includes(before) && !failedPhotoIds.includes(after),
+  );
+  const activeSlideIndex = availableSlides.length > 0 ? currentSlide % availableSlides.length : 0;
+  const activeSlide = availableSlides[activeSlideIndex];
+  const serviceNumber = String(Object.keys(categoryLabels).indexOf(catKey) + 1).padStart(2, '0');
+
+  // 실패한 이미지 쌍을 제외한 나머지 슬라이드 안에서 양방향 순환합니다.
+  const changeSlide = (direction: -1 | 1) => {
+    if (availableSlides.length < 2) return;
+    setCurrentSlide((activeSlideIndex + direction + availableSlides.length) % availableSlides.length);
+  };
+
+  const handlePhotoError = (photoId: string) => {
+    setFailedPhotoIds((ids) => (ids.includes(photoId) ? ids : [...ids, photoId]));
+  };
 
   return (
     <div className="bg-white">
-      {/* Hero */}
-      <div className="relative min-h-[340px] bg-[#0B1F3A] text-white overflow-hidden flex items-center">
-        <div className="absolute inset-0">
-          <img
-            src={`https://images.unsplash.com/${photos[0]}?w=1400&h=500&fit=crop&auto=format`}
-            alt=""
-            className="w-full h-full object-cover opacity-20"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F3A] via-[#0B1F3A]/70 to-transparent" />
-        </div>
-        <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <nav className="text-xs text-slate-400 mb-6 flex items-center gap-2">
-            <Link to="/" className="hover:text-white transition-colors">홈</Link>
-            <span>/</span>
-            <Link to="/services" className="hover:text-white transition-colors">서비스</Link>
-            <span>/</span>
-            <span className="text-white">{categoryLabels[catKey]}</span>
-          </nav>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-3xl">{categoryIcons[catKey]}</span>
-            <p className="text-xs font-semibold tracking-[0.2em] text-slate-400">청소 서비스</p>
-          </div>
-          <h1 className="text-4xl md:text-5xl font-black mb-4" style={{ fontFamily: 'Outfit' }}>{categoryLabels[catKey]}</h1>
-          <p className="text-slate-300 max-w-2xl leading-relaxed text-sm md:text-base">{categoryDescriptions[catKey]}</p>
-        </div>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:py-20">
+        <nav aria-label="경로" className="mb-8 flex items-center gap-2 text-xs text-slate-400">
+          <Link to="/" className="transition-colors hover:text-brand">홈</Link>
+          <span>/</span>
+          <Link to="/services" className="transition-colors hover:text-brand">서비스</Link>
+          <span>/</span>
+          <span className="text-slate-600">{categoryLabels[catKey]}</span>
+        </nav>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-        {/* Service info strip */}
-        {servicesQuery.isPending && <p role="status" className="mb-8 text-sm text-slate-500">서비스 목록을 불러오는 중입니다.</p>}
-        {servicesQuery.isError && <p role="alert" className="mb-8 text-sm text-red-600">서비스 목록을 불러오지 못했습니다.</p>}
-        {servicesQuery.isSuccess && relatedServices.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
-            {relatedServices.map((s) => (
-              <div key={s.id} className="border border-slate-200 rounded-lg p-5 flex items-start justify-between gap-4">
-                <div>
-                  <h3 className="font-bold text-[#0B1F3A] text-sm mb-1" style={{ fontFamily: 'Outfit' }}>{s.name}</h3>
-                  <p className="text-slate-500 text-xs leading-relaxed">{s.description}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="font-black text-[#0B1F3A] text-sm" style={{ fontFamily: 'Outfit' }}>₩{s.price.toLocaleString()}</div>
-                  <Link to={`/services/detail/${s.id}`} className="text-xs text-slate-400 hover:text-[#0B1F3A] transition-colors mt-1 block">예약하기 →</Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {servicesQuery.isSuccess && relatedServices.length === 0 && <p className="mb-8 rounded-lg bg-slate-50 p-5 text-sm text-slate-500">현재 등록된 서비스가 없습니다.</p>}
-
-        {/* Photo grid heading */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-2xl font-black text-[#0B1F3A]">작업 사진</h2>
-            <p className="text-slate-400 text-sm mt-1">
-              {totalPages > 0 ? `사진 ${visiblePhotos.length}장 · ${totalPages}페이지 중 ${currentPage}페이지` : '사진 0장'}
-            </p>
-          </div>
-        </div>
-
-        {/* 3×3 Photo Grid */}
-        {pagePhotos.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
-            {pagePhotos.map((id, i) => (
-              <div
-                key={`${id}-${i}`}
-                className="relative aspect-square overflow-hidden rounded-lg bg-slate-100"
-              >
-                <img
-                  src={id.startsWith('/') ? id : `https://images.unsplash.com/${id}?w=500&auto=format`}
-                  alt={`${categoryLabels[catKey]} 작업 사진 ${(currentPage - 1) * PHOTOS_PER_PAGE + i + 1}`}
-                  className="w-full h-full object-cover object-center"
-                  onError={() => setFailedPhotoIds((ids) => (ids.includes(id) ? ids : [...ids, id]))}
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg bg-slate-50 px-6 py-12 text-center text-sm text-slate-500">
-            표시할 작업 사진이 없습니다.
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 mt-10">
-            <button
-              onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              disabled={currentPage === 1}
-              className="px-5 py-2 border border-slate-200 rounded text-sm font-medium text-slate-600 hover:border-[#0B1F3A] hover:text-[#0B1F3A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              ← 이전
-            </button>
-            <div className="flex gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className={`w-9 h-9 text-sm font-medium rounded transition-colors ${p === currentPage ? 'bg-[#0B1F3A] text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-                >
-                  {p}
-                </button>
-              ))}
+        <section className="grid items-stretch gap-10 lg:grid-cols-[minmax(0,0.74fr)_minmax(0,1.26fr)] lg:gap-14">
+          <div className="order-2 h-full lg:order-1">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="text-2xl" aria-hidden="true">{categoryIcons[catKey]}</span>
+              <p className="text-xs font-semibold tracking-[0.2em] text-slate-400">SERVICE {serviceNumber}</p>
             </div>
-            <button
-              onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              disabled={currentPage === totalPages}
-              className="px-5 py-2 border border-slate-200 rounded text-sm font-medium text-slate-600 hover:border-[#0B1F3A] hover:text-[#0B1F3A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              다음 →
-            </button>
-          </div>
-        )}
+            <h1 className="text-3xl font-black leading-tight text-brand sm:text-4xl">{categoryLabels[catKey]}</h1>
+            <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{categoryDescriptions[catKey]}</p>
 
-        {/* Category nav */}
-        <div className="mt-16 pt-10 border-t border-slate-100">
-          <h3 className="text-sm font-bold text-[#0B1F3A] mb-4 tracking-wider">다른 서비스</h3>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+              <div>
+                <p className="text-xs font-semibold text-slate-500">기본 서비스 가격</p>
+                <p className="mt-1 text-2xl font-black text-brand">₩{categoryPrices[catKey].toLocaleString()}</p>
+                <p className="mt-1 text-xs text-slate-400">서비스 범위에 따라 최종 금액이 달라질 수 있습니다.</p>
+              </div>
+              <Link
+                to={`/reservation?category=${catKey.toLowerCase()}`}
+                className="inline-flex items-center justify-center rounded bg-brand px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-dark"
+              >
+                예약하기
+              </Link>
+            </div>
+          </div>
+
+          <div className="order-1 h-full min-w-0 lg:order-2">
+            <div className="mb-4 flex justify-end">
+              {activeSlide && (
+                <p className="shrink-0 text-xs tabular-nums text-slate-400" aria-live="polite">
+                  {String(activeSlideIndex + 1).padStart(2, '0')} <span className="mx-1">/</span>{String(availableSlides.length).padStart(2, '0')}
+                </p>
+              )}
+            </div>
+
+            {activeSlide ? (
+              <div
+                role="region"
+                aria-label={`${categoryLabels[catKey]} Before/After 작업 사진`}
+                className="grid grid-cols-[32px_minmax(0,1fr)_32px] items-center gap-1.5 sm:grid-cols-[40px_minmax(0,1fr)_40px] sm:gap-3"
+              >
+                <button
+                  type="button"
+                  aria-label="이전 작업 사진 쌍"
+                  onClick={() => changeSlide(-1)}
+                  disabled={availableSlides.length < 2}
+                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-brand transition-colors hover:border-brand hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-10"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.8">
+                    <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                <div
+                  key={`${activeSlide.before}-${activeSlide.after}`}
+                  className="service-slide-enter grid min-w-0 grid-cols-2 gap-2 sm:gap-4"
+                >
+                  {([
+                    { label: 'BEFORE', photoId: activeSlide.before },
+                    { label: 'AFTER', photoId: activeSlide.after },
+                  ] as const).map(({ label, photoId }) => (
+                    <figure key={label} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                      <figcaption className="px-3 py-2.5 text-[10px] font-bold tracking-[0.16em] text-slate-500 sm:px-4 sm:text-xs">
+                        {label}
+                      </figcaption>
+                      <div className="flex aspect-[5/4] items-center justify-center bg-slate-50 p-1 sm:p-2">
+                        <img
+                          src={getPhotoUrl(photoId)}
+                          alt={`${categoryLabels[catKey]} ${label === 'BEFORE' ? '작업 전' : '작업 후'} 사진`}
+                          className="h-full w-full object-contain"
+                          onError={() => handlePhotoError(photoId)}
+                        />
+                      </div>
+                    </figure>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="다음 작업 사진 쌍"
+                  onClick={() => changeSlide(1)}
+                  disabled={availableSlides.length < 2}
+                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-brand transition-colors hover:border-brand hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-10"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.8">
+                    <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-12 text-center text-sm text-slate-500">
+                표시할 작업 사진 쌍이 없습니다.
+              </p>
+            )}
+
+            {availableSlides.length > 1 && (
+              <div className="mt-5 flex justify-center gap-2" aria-label="작업 사진 슬라이드 선택">
+                {availableSlides.map((slide, index) => (
+                  <button
+                    key={`${slide.before}-${slide.after}`}
+                    type="button"
+                    aria-label={`${index + 1}번째 작업 사진 쌍 보기`}
+                    aria-current={index === activeSlideIndex ? 'true' : undefined}
+                    onClick={() => setCurrentSlide(index)}
+                    className={`size-2 rounded-full transition-all ${index === activeSlideIndex ? 'w-6 bg-brand' : 'bg-slate-300 hover:bg-slate-400'}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="mt-14 border-t border-slate-100 pt-8 sm:mt-20">
+          <h2 className="mb-4 text-xs font-bold tracking-[0.14em] text-brand">다른 서비스</h2>
           <div className="flex flex-wrap gap-2">
-            {Object.entries(categoryLabels)
-              .filter(([key]) => key !== catKey)
-              .map(([key, label]) => (
+            {(Object.keys(categoryLabels) as ServiceCategory[])
+              .filter((key) => key !== catKey)
+              .map((key) => (
                 <Link
                   key={key}
                   to={`/services/${key.toLowerCase()}`}
-                  className="px-4 py-2 border border-slate-200 rounded text-sm text-slate-600 hover:border-[#0B1F3A] hover:text-[#0B1F3A] transition-colors"
+                  className="rounded border border-slate-200 px-3 py-2 text-xs text-slate-600 transition-colors hover:border-brand hover:text-brand"
                 >
-                  {label}
+                  {categoryLabels[key]}
                 </Link>
               ))}
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
 
-      {/* CTA */}
-      <div className="bg-[#0B1F3A] text-white py-14 mt-8 text-center">
-        <h2 className="text-2xl md:text-3xl font-black mb-3">{categoryLabels[catKey]} 서비스를 예약하시겠어요?</h2>
-        <p className="text-slate-300 mb-6 text-sm">검증된 전문 서비스로 깨끗한 공간을 만들어 드립니다.</p>
-        <Link to="/reservation" className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-[#0B1F3A] font-bold rounded text-sm hover:bg-slate-100 transition-colors tracking-wide">
-          지금 예약하기
-        </Link>
-      </div>
     </div>
   );
 }

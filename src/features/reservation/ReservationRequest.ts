@@ -3,7 +3,7 @@ import type { ReservationCreateRequest } from '@/features/reservation/Reservatio
 
 /** 화면 입력을 예약 DTO로 변환하며 날짜와 시간을 지역 시각 문자열로 조합해 UTC 날짜 이동을 막습니다. */
 export function toReservationCreateRequest(input: {
-  serviceCategory: ServiceCategory;
+  serviceCategories: ServiceCategory[];
   date: string;
   time: string;
   address: string;
@@ -12,7 +12,7 @@ export function toReservationCreateRequest(input: {
   requestNote: string;
 }): ReservationCreateRequest {
   return {
-    serviceCategory: input.serviceCategory,
+    serviceCategories: [...input.serviceCategories],
     scheduledAt: `${input.date}T${input.time}:00`,
     address: input.address.trim(),
     contactName: input.contactName.trim(),
