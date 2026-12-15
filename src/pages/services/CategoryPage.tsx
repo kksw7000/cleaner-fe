@@ -64,7 +64,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
           <p className="mb-4 text-slate-500">서비스 카테고리를 찾을 수 없습니다.</p>
-          <Link to="/services" className="font-medium text-[#0B1F3A] hover:underline">← 서비스 목록으로</Link>
+          <Link to="/services" className="font-medium text-brand hover:underline">← 서비스 목록으로</Link>
         </div>
       </div>
     );
@@ -96,9 +96,9 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
     <div className="bg-white">
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:py-20">
         <nav aria-label="경로" className="mb-8 flex items-center gap-2 text-xs text-slate-400">
-          <Link to="/" className="transition-colors hover:text-[#0B1F3A]">홈</Link>
+          <Link to="/" className="transition-colors hover:text-brand">홈</Link>
           <span>/</span>
-          <Link to="/services" className="transition-colors hover:text-[#0B1F3A]">서비스</Link>
+          <Link to="/services" className="transition-colors hover:text-brand">서비스</Link>
           <span>/</span>
           <span className="text-slate-600">{categoryLabels[catKey]}</span>
         </nav>
@@ -109,18 +109,18 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
               <span className="text-2xl" aria-hidden="true">{categoryIcons[catKey]}</span>
               <p className="text-xs font-semibold tracking-[0.2em] text-slate-400">SERVICE {serviceNumber}</p>
             </div>
-            <h1 className="text-3xl font-black leading-tight text-[#0B1F3A] sm:text-4xl">{categoryLabels[catKey]}</h1>
+            <h1 className="text-3xl font-black leading-tight text-brand sm:text-4xl">{categoryLabels[catKey]}</h1>
             <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{categoryDescriptions[catKey]}</p>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
               <div>
                 <p className="text-xs font-semibold text-slate-500">기본 서비스 가격</p>
-                <p className="mt-1 text-2xl font-black text-[#0B1F3A]">₩{categoryPrices[catKey].toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-black text-brand">₩{categoryPrices[catKey].toLocaleString()}</p>
                 <p className="mt-1 text-xs text-slate-400">서비스 범위에 따라 최종 금액이 달라질 수 있습니다.</p>
               </div>
               <Link
                 to={`/reservation?category=${catKey.toLowerCase()}`}
-                className="inline-flex items-center justify-center rounded bg-[#0B1F3A] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#060F1E]"
+                className="inline-flex items-center justify-center rounded bg-brand px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-dark"
               >
                 예약하기
               </Link>
@@ -147,7 +147,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
                   aria-label="이전 작업 사진 쌍"
                   onClick={() => changeSlide(-1)}
                   disabled={availableSlides.length < 2}
-                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1F3A] transition-colors hover:border-[#0B1F3A] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-10"
+                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-brand transition-colors hover:border-brand hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-10"
                 >
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.8">
                     <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -183,7 +183,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
                   aria-label="다음 작업 사진 쌍"
                   onClick={() => changeSlide(1)}
                   disabled={availableSlides.length < 2}
-                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1F3A] transition-colors hover:border-[#0B1F3A] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-10"
+                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-brand transition-colors hover:border-brand hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-10"
                 >
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.8">
                     <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -205,7 +205,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
                     aria-label={`${index + 1}번째 작업 사진 쌍 보기`}
                     aria-current={index === activeSlideIndex ? 'true' : undefined}
                     onClick={() => setCurrentSlide(index)}
-                    className={`size-2 rounded-full transition-all ${index === activeSlideIndex ? 'w-6 bg-[#0B1F3A]' : 'bg-slate-300 hover:bg-slate-400'}`}
+                    className={`size-2 rounded-full transition-all ${index === activeSlideIndex ? 'w-6 bg-brand' : 'bg-slate-300 hover:bg-slate-400'}`}
                   />
                 ))}
               </div>
@@ -214,7 +214,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
         </section>
 
         <section className="mt-14 border-t border-slate-100 pt-8 sm:mt-20">
-          <h2 className="mb-4 text-xs font-bold tracking-[0.14em] text-[#0B1F3A]">다른 서비스</h2>
+          <h2 className="mb-4 text-xs font-bold tracking-[0.14em] text-brand">다른 서비스</h2>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(categoryLabels) as ServiceCategory[])
               .filter((key) => key !== catKey)
@@ -222,7 +222,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
                 <Link
                   key={key}
                   to={`/services/${key.toLowerCase()}`}
-                  className="rounded border border-slate-200 px-3 py-2 text-xs text-slate-600 transition-colors hover:border-[#0B1F3A] hover:text-[#0B1F3A]"
+                  className="rounded border border-slate-200 px-3 py-2 text-xs text-slate-600 transition-colors hover:border-brand hover:text-brand"
                 >
                   {categoryLabels[key]}
                 </Link>
