@@ -83,15 +83,17 @@ export default function Header() {
         <Link
           to="/"
           onClick={() => setMenuOpen(false)}
-          className="lg:hidden flex items-center"
+          className="lg:hidden flex items-center gap-2"
         >
-          <img src="/images/clean-logo.png" alt="청만사 로고" className="h-12 w-auto" />
+          <img src="/images/clean-logo.png" alt="청만사 로고" className="h-12 w-auto -translate-y-[2px]" />
+          <span className="text-xl font-bold text-white">청만사</span>
         </Link>
 
         {/* 데스크톱 메뉴 */}
         <nav className="hidden lg:flex items-center gap-7">
-          <Link to="/" className={`${navLinkCls('/')} flex items-center`}>
-            <img src="/images/clean-logo.png" alt="청만사 로고" className="h-12 w-auto" />
+          <Link to="/" className={`${navLinkCls('/')} flex items-center gap-2`}>
+            <img src="/images/clean-logo.png" alt="청만사 로고" className="h-12 w-auto -translate-y-[2px]" />
+            <span className="text-xl font-bold text-white">청만사</span>
           </Link>
           {/* 청소 서비스 메뉴 */}
           <div className="relative" ref={dropdownRef}>
