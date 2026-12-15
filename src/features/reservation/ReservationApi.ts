@@ -1,5 +1,5 @@
 import { apiClient } from '@/api/ApiClient';
-import type { ServiceCategory } from '@/data/mockData';
+import type { ServiceCategory } from '@/data/serviceCatalog';
 
 /** 로그인 회원 예약 생성 DTO와 일치하며 상품 ID와 이메일은 요청에 포함하지 않습니다. */
 export interface ReservationCreateRequest {

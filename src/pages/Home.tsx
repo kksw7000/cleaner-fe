@@ -1,8 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { categoryLabels, mockPosts, type ServiceCategory } from '@/data/mockData';
+import { formatBoardDate, getBoards } from '@/features/board/BoardApi';
 import { useAuthStore } from '@/store/authStore';
-
-const categories = Object.keys(categoryLabels) as ServiceCategory[];
 
 // 현장 사진을 두 행으로 나누어 서로 다른 이미지가 이어지도록 구성합니다.
 const row1Photos = [
@@ -113,9 +112,14 @@ const features = [
   { title: '만족 보장 서비스', desc: '서비스 결과에 만족하지 못하셨다면 추가 비용 없이 불편 사항을 확인하고 조치해 드립니다.' },
 ];
 
-/** 서비스 소개, 작업 사례, 목업 게시글을 한 화면에 모은 홈 페이지입니다. */
+/** 서비스 소개, 작업 사례, 실제 게시판 목록을 한 화면에 모은 홈 페이지입니다. */
 export default function Landing() {
   const { isLoggedIn } = useAuthStore();
+  const boardsQuery = useQuery({
+    queryKey: ['boards', 0, ''],
+    queryFn: () => getBoards(0, ''),
+  });
+  const previewPosts = boardsQuery.data?.content.slice(0, 3) ?? [];
   // 비로그인 사용자는 로그인 후 예약 화면으로 돌아오도록 원래 목적지를 전달합니다.
   const bookingPath = isLoggedIn ? '/reservation' : '/login';
   const bookingState = isLoggedIn ? undefined : { from: '/reservation' };
@@ -181,18 +185,22 @@ export default function Landing() {
             </div>
             <Link to="/board" className="text-sm text-slate-400 hover:text-white transition-colors hidden sm:block">게시판 전체 보기 →</Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {mockPosts.slice(0, 3).map((post) => (
-              <Link to={`/board/${post.id}`} key={post.id} className="group rounded-lg border border-white/10 bg-white/5 p-6 hover:bg-white/10 transition-colors">
-                <h3 className="font-bold text-white group-hover:text-slate-200 transition-colors">{post.title}</h3>
-                <p className="mt-3 text-sm text-slate-400 line-clamp-3 leading-relaxed">{post.content}</p>
-                <div className="mt-5 flex items-center justify-between text-xs text-slate-500">
-                  <span>{post.writer}</span>
-                  <span>{post.createdAt}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
+          {boardsQuery.isPending && <p role="status" className="text-center text-sm text-slate-400">게시글을 불러오는 중입니다.</p>}
+          {boardsQuery.isError && <p role="alert" className="text-center text-sm text-red-300">게시글을 불러오지 못했습니다.</p>}
+          {boardsQuery.isSuccess && previewPosts.length === 0 && <p className="text-center text-sm text-slate-400">게시글이 없습니다.</p>}
+          {boardsQuery.isSuccess && previewPosts.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {previewPosts.map((post) => (
+                <Link to={`/board/${post.id}`} key={post.id} className="group rounded-lg border border-white/10 bg-white/5 p-6 hover:bg-white/10 transition-colors">
+                  <h3 className="font-bold text-white group-hover:text-slate-200 transition-colors">{post.title}</h3>
+                  <div className="mt-5 flex items-center justify-between text-xs text-slate-500">
+                    <span>{post.authorName}</span>
+                    <time>{formatBoardDate(post.createdAt)}</time>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

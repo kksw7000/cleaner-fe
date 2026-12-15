@@ -1,4 +1,4 @@
-import type { ServiceCategory } from '@/data/mockData';
+import type { ServiceCategory } from '@/data/serviceCatalog';
 
 /** 카테고리 화면에서 작업 사진을 페이지 단위로 보여주는 이미지 경로 목록입니다. */
 export const categoryPhotos: Record<ServiceCategory, string[]> = {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { categoryLabels } from '@/data/mockData';
+import { categoryLabels } from '@/data/serviceCatalog';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 import { deleteAdminReservation, getAdminReservation, type ReservationStatus, updateReservationStatus } from '@/features/admin/AdminApi';
 

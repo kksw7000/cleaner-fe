@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteAdminReservation, getAdminReservationSlots, getAdminReservations, lockAdminReservationDay, unlockAdminReservationDay, lockAdminReservationSlot, unlockAdminReservationSlot, type ReservationStatus, updateReservationStatus } from '@/features/admin/AdminApi';
-import { categoryLabels } from '@/data/mockData';
+import { categoryLabels } from '@/data/serviceCatalog';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 const times = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];

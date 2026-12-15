@@ -1,4 +1,4 @@
-import type { ServiceCategory } from '@/data/mockData';
+import type { ServiceCategory } from '@/data/serviceCatalog';
 import type { ReservationCreateRequest } from '@/features/reservation/ReservationApi';
 
 /** 화면 입력을 예약 DTO로 변환하며 날짜와 시간을 지역 시각 문자열로 조합해 UTC 날짜 이동을 막습니다. */
