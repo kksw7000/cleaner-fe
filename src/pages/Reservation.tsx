@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { categoryLabels } from '@/data/mockData';
+import { categoryLabels } from '@/data/serviceCatalog';
 import { createReservation, getMonthlyAvailability } from '@/features/reservation/ReservationApi';
 import { toReservationCreateRequest } from '@/features/reservation/ReservationRequest';
 import { useAuthStore } from '@/store/authStore';
 import type { ReservationTimeSlot } from '@/features/reservation/ReservationApi';
-import type { ServiceCategory } from '@/data/mockData';
+import type { ServiceCategory } from '@/data/serviceCatalog';
 import axios from 'axios';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 

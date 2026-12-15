@@ -46,7 +46,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** 관리자 화면의 목업 데이터와 실제 관리자 API를 일반 회원이 열람하지 못하도록 접근을 제한합니다. */
+/** 관리자 API를 일반 회원이 열람하지 못하도록 접근을 제한합니다. */
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { isLoggedIn, user } = useAuthStore();
   const location = useLocation();

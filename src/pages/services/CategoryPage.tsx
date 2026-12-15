@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { categoryLabels, categoryIcons, services, type ServiceCategory } from '@/data/mockData';
+import { categoryLabels, categoryIcons, type ServiceCategory } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 import { useQuery } from '@tanstack/react-query';
 import { getServices } from '@/features/admin/AdminApi';
@@ -24,7 +24,7 @@ interface CategoryPageProps {
   categoryOverride?: ServiceCategory;
 }
 
-/** 분류 설명, 관련 목업 서비스, 실패 이미지를 제외한 작업 사진을 보여줍니다. */
+/** 분류 설명, 현재 카탈로그 서비스, 실패 이미지를 제외한 작업 사진을 보여줍니다. */
 export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
   const { category } = useParams<{ category: string }>();
   // 개별 서비스 경로는 고정 분류를 우선하고, 동적 경로는 URL 값을 분류 키로 사용합니다.

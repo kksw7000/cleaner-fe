@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { categoryLabels, categoryIcons } from '@/data/mockData';
+import { categoryLabels, categoryIcons } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 import { useAuthStore } from '@/store/authStore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { createReservation } from '@/features/reservation/ReservationApi';
 import { toReservationCreateRequest } from '@/features/reservation/ReservationRequest';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
-/** 목업 서비스 상세 정보와 예약 신청 폼을 표시합니다. */
+/** 실제 서비스 상세 정보와 예약 신청 폼을 표시합니다. */
 export default function ServiceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();

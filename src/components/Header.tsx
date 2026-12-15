@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
-import { categoryLabels, type ServiceCategory } from '@/data/mockData';
+import { categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import {
   getNotificationHome,
   markAllNotificationsAsRead,
@@ -83,14 +83,16 @@ export default function Header() {
         <Link
           to="/"
           onClick={() => setMenuOpen(false)}
-          className="lg:hidden font-bold text-lg tracking-wide text-white"
+          className="lg:hidden flex items-center"
         >
-          청소를 만드는 사람들
+          <img src="/images/clean-logo.png" alt="청만사 로고" className="h-12 w-auto" />
         </Link>
 
         {/* 데스크톱 메뉴 */}
         <nav className="hidden lg:flex items-center gap-7">
-          <Link to="/" className={navLinkCls('/')}>청소를 만드는 사람들</Link>
+          <Link to="/" className={`${navLinkCls('/')} flex items-center`}>
+            <img src="/images/clean-logo.png" alt="청만사 로고" className="h-12 w-auto" />
+          </Link>
           {/* 청소 서비스 메뉴 */}
           <div className="relative" ref={dropdownRef}>
             <button

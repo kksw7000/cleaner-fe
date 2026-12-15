@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { categoryIcons, categoryLabels, type ServiceCategory } from '@/data/mockData';
+import { categoryIcons, categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import { createService, deleteService, getServices, type ServiceProduct, updateService } from '@/features/admin/AdminApi';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 

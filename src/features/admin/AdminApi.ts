@@ -1,5 +1,5 @@
 import { apiClient } from '@/api/ApiClient';
-import type { ServiceCategory } from '@/data/mockData';
+import type { ServiceCategory } from '@/data/serviceCatalog';
 import type { ReservationAvailability } from '@/features/reservation/ReservationApi';
 
 /** Spring 관리자 목록 응답과 일치하는 페이지 형태입니다. */
