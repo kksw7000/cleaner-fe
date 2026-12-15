@@ -54,7 +54,7 @@ export default function ServiceDetail() {
       return;
     }
     reservationMutation.mutate(toReservationCreateRequest({
-      serviceCategory: service.category,
+      serviceCategories: [service.category],
       date: form.date,
       time: form.time,
       address: form.address,

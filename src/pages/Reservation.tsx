@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { categoryLabels } from '@/data/serviceCatalog';
 import { createReservation, getMonthlyAvailability } from '@/features/reservation/ReservationApi';
@@ -28,17 +28,23 @@ function getKoreaTimeValue(now = new Date()): string {
 export default function Reservation() {
   const { isLoggedIn, user } = useAuthStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const dateInputRef = useRef<HTMLInputElement>(null);
   const todayValue = getKoreaTodayValue();
+  const requestedCategory = searchParams.get('category')?.toUpperCase();
+  const initialServiceCategory = (Object.keys(categoryLabels) as ServiceCategory[])
+    .find((category) => category === requestedCategory) ?? null;
+  const initialServiceCategories = initialServiceCategory ? [initialServiceCategory] : [];
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const [year, month] = todayValue.split('-').map(Number);
     return new Date(year, month - 1, 1);
   });
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [form, setForm] = useState({
-    contactName: '', contactPhone: '', serviceCategory: null as ServiceCategory | null, date: '', time: '10:00', address: '', requestNote: '',
+    contactName: '', contactPhone: '', serviceCategories: initialServiceCategories, date: '', time: '10:00', address: '', requestNote: '',
   });
+  const [serviceSelectionError, setServiceSelectionError] = useState(false);
   const [timeSelectionError, setTimeSelectionError] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const availabilityQuery = useQuery({
@@ -108,7 +114,11 @@ export default function Reservation() {
     const now = new Date();
     const today = getKoreaTodayValue(now);
     const currentTime = getKoreaTimeValue(now);
-    if (!form.serviceCategory || !form.date || form.date < today) {
+    if (form.serviceCategories.length === 0) {
+      setServiceSelectionError(true);
+      return;
+    }
+    if (!form.date || form.date < today) {
       setCalendarOpen(!form.date || availability.get(form.date)?.available !== true);
       return;
     }
@@ -118,7 +128,7 @@ export default function Reservation() {
     }
     setTimeSelectionError(false);
     reservationMutation.mutate(toReservationCreateRequest({
-      serviceCategory: form.serviceCategory,
+      serviceCategories: form.serviceCategories,
       date: form.date,
       time: form.time,
       address: form.address,
@@ -152,7 +162,33 @@ export default function Reservation() {
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div><label htmlFor="reservation-name" className="mb-1.5 block text-xs font-semibold text-slate-500">이름</label><input id="reservation-name" required maxLength={30} value={form.contactName} onChange={(event) => setForm({ ...form, contactName: event.target.value })} className="w-full rounded border border-slate-200 px-4 py-3 text-sm" placeholder="이름을 입력하세요" /></div>
         <div><label htmlFor="reservation-phone" className="mb-1.5 block text-xs font-semibold text-slate-500">연락처</label><input id="reservation-phone" required pattern="01[016789]-?[0-9]{3,4}-?[0-9]{4}" maxLength={13} value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} className="w-full rounded border border-slate-200 px-4 py-3 text-sm" placeholder="010-0000-0000" /></div>
-        <div className="sm:col-span-2"><label htmlFor="reservation-service" className="mb-1.5 block text-xs font-semibold text-slate-500">Service category</label><select id="reservation-service" required value={form.serviceCategory ?? ""} onChange={(event) => setForm({ ...form, serviceCategory: (event.target.value || null) as ServiceCategory | null })} className="w-full rounded border border-slate-200 bg-white px-4 py-3 text-sm"><option value="">Select a category</option>{(Object.keys(categoryLabels) as ServiceCategory[]).map((category) => <option key={category} value={category}>{categoryLabels[category]}</option>)}</select></div>
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-1.5 text-xs font-semibold text-slate-500">서비스 카테고리 <span className="font-normal text-slate-400">(중복 선택 가능)</span></legend>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(Object.keys(categoryLabels) as ServiceCategory[]).map((category) => (
+              <label key={category} className="flex cursor-pointer items-center gap-3 rounded border border-slate-200 px-4 py-3 text-sm text-slate-700 transition-colors hover:border-[#0B1F3A]">
+                <input
+                  type="checkbox"
+                  aria-label={categoryLabels[category]}
+                  checked={form.serviceCategories.includes(category)}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setForm((current) => ({
+                      ...current,
+                      serviceCategories: checked
+                        ? [...current.serviceCategories, category]
+                        : current.serviceCategories.filter((selected) => selected !== category),
+                    }));
+                    setServiceSelectionError(false);
+                  }}
+                  className="size-4 rounded border-slate-300 text-[#0B1F3A] focus:ring-[#0B1F3A]"
+                />
+                {categoryLabels[category]}
+              </label>
+            ))}
+          </div>
+          {serviceSelectionError && <p role="alert" className="mt-1 text-xs text-red-600">서비스 카테고리를 하나 이상 선택해 주세요.</p>}
+        </fieldset>
         <div className="relative"><label htmlFor="reservation-date" className="mb-1.5 block text-xs font-semibold text-slate-500">희망 날짜</label><input id="reservation-date" ref={dateInputRef} type="text" aria-required="true" readOnly aria-haspopup="dialog" aria-expanded={calendarOpen} placeholder="날짜를 선택하세요" value={selectedDateLabel} onClick={() => setCalendarOpen(!calendarOpen)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCalendarOpen(!calendarOpen); } }} className="w-full cursor-pointer rounded border border-slate-200 px-4 py-3 text-sm" />
           {calendarOpen && <div role="dialog" aria-label="날짜 선택" className="absolute left-0 top-full z-20 mt-2 w-full min-w-[280px] rounded-lg border border-slate-200 bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between"><button type="button" aria-label="이전 달" onClick={() => moveMonth(-1)} className="rounded px-3 py-1 text-slate-600 hover:bg-slate-100">‹</button><span className="font-semibold text-[#0B1F3A]">{new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' }).format(calendarMonth)}</span><button type="button" aria-label="다음 달" onClick={() => moveMonth(1)} className="rounded px-3 py-1 text-slate-600 hover:bg-slate-100">›</button></div>
             {isLoggedIn && availabilityQuery.isPending && <p role="status" className="mb-2 text-center text-xs text-slate-500">예약 가능 날짜를 확인하는 중입니다.</p>}{isLoggedIn && availabilityQuery.isError && <p role="alert" className="mb-2 text-center text-xs text-red-600">날짜 정보를 불러오지 못했습니다.</p>}{!isLoggedIn && <p className="mb-2 text-center text-xs text-slate-500">로그인 후 예약 가능 날짜를 확인할 수 있습니다.</p>}

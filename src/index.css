@@ -50,9 +50,25 @@ body {
   }
 }
 
+.service-slide-enter {
+  animation: service-slide-enter 280ms ease-out both;
+}
+
+@keyframes service-slide-enter {
+  from {
+    opacity: 0.55;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .strip-left,
-  .strip-right {
+  .strip-right,
+  .service-slide-enter {
     animation: none;
   }
 }

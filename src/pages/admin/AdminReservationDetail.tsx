@@ -75,7 +75,7 @@ export default function AdminReservationDetail() {
             <p className="mt-1 text-xs text-slate-500">신청한 서비스와 방문 일정을 확인합니다.</p>
           </div>
           <dl className="grid gap-x-8 sm:grid-cols-2">
-            <div className="border-b border-slate-100 px-5 py-4 sm:px-6"><dt className="text-xs font-medium text-slate-500">서비스 종류</dt><dd className="mt-1 font-semibold text-teal-800">{categoryLabels[reservation.serviceCategory]}</dd></div>
+            <div className="border-b border-slate-100 px-5 py-4 sm:px-6"><dt className="text-xs font-medium text-slate-500">서비스 종류</dt><dd className="mt-1 font-semibold text-teal-800">{reservation.serviceCategories.map((category) => categoryLabels[category]).join(', ')}</dd></div>
             <div className="border-b border-slate-100 px-5 py-4 sm:px-6"><dt className="text-xs font-medium text-slate-500">예약 일시</dt><dd className="mt-1 font-semibold text-slate-900">{reservation.scheduledAt.replace('T', ' ')}</dd></div>
             <div className="border-b border-slate-100 px-5 py-4 sm:col-span-2 sm:px-6"><dt className="text-xs font-medium text-slate-500">방문 주소</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-slate-900">{reservation.address}</dd></div>
             <div className="px-5 py-4 sm:col-span-2 sm:px-6"><dt className="text-xs font-medium text-slate-500">요청 사항</dt><dd className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{reservation.requestNote || '요청 사항이 없습니다.'}</dd></div>

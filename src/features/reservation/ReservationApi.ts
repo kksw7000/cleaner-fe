@@ -3,7 +3,7 @@ import type { ServiceCategory } from '@/data/serviceCatalog';
 
 /** 로그인 회원 예약 생성 DTO와 일치하며 상품 ID와 이메일은 요청에 포함하지 않습니다. */
 export interface ReservationCreateRequest {
-  serviceCategory: ServiceCategory;
+  serviceCategories: ServiceCategory[];
   scheduledAt: string;
   address: string;
   contactName: string;
@@ -24,7 +24,7 @@ export interface ReservationTimeSlot { time: string; available: boolean; locked:
 /** 회원 예약 조회와 신청 응답에 사용하는 백엔드 DTO입니다. */
 export interface MemberReservation {
   id: number;
-  serviceCategory: ServiceCategory;
+  serviceCategories: ServiceCategory[];
   scheduledAt: string;
   address: string;
   contactName: string;
