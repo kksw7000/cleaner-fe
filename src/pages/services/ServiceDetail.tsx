@@ -89,11 +89,11 @@ export default function ServiceDetail() {
     <div className="bg-white">
       {/* Hero */}
       <div className="relative bg-[#0B1F3A] text-white h-64 overflow-hidden">
-        <img
-          src={photos[0].startsWith('/') ? photos[0] : `https://images.unsplash.com/${photos[0]}?w=1400&h=400&fit=crop&auto=format`}
+        {photos[0] && <img
+          src={photos[0]}
           alt={service.name}
           className="absolute inset-0 w-full h-full object-cover opacity-25"
-        />
+        />}
         <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F3A] to-transparent" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 h-full flex flex-col justify-end pb-8">
           <nav className="text-xs text-slate-400 mb-3 flex items-center gap-2">
@@ -123,13 +123,17 @@ export default function ServiceDetail() {
 
             {/* Sample photos */}
             <h3 className="font-bold text-[#0B1F3A] mb-3 text-sm tracking-wider">작업 사진</h3>
-            <div className="grid grid-cols-3 gap-2 mb-4">
-              {photos.slice(0, 6).map((pid, i) => (
-                <div key={i} className="aspect-square overflow-hidden rounded bg-slate-100">
-                  <img src={pid.startsWith('/') ? pid : `https://images.unsplash.com/${pid}?w=300&h=300&fit=crop&auto=format`} alt="" className="w-full h-full object-cover" />
-                </div>
-              ))}
-            </div>
+            {photos.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2 mb-4">
+                {photos.slice(0, 6).map((photo, index) => (
+                  <div key={photo} className="aspect-square overflow-hidden rounded bg-slate-100">
+                    <img src={photo} alt={`${service.name} 작업 사진 ${index + 1}`} className="w-full h-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mb-4 text-sm text-slate-500">등록된 작업 사진이 없습니다.</p>
+            )}
             <Link to={`/services/${service.category.toLowerCase()}`} className="text-sm text-[#0B1F3A] hover:underline font-medium">
               {categoryLabels[service.category]} 작업 사진 전체 보기 →
             </Link>

@@ -10,12 +10,12 @@ interface PhotoPair {
 }
 
 const categoryDescriptions: Record<ServiceCategory, string> = {
-  MATTRESS: '자외선 살균과 고온 스팀으로 매트리스의 진드기, 알레르기 유발 물질, 세균과 냄새를 제거해 새것처럼 쾌적하게 관리합니다.',
-  FABRIC: '고압 스팀과 온수 추출 방식으로 패브릭 제품의 오염을 말끔히 제거합니다.',
-  MOVE_IN: '이사 전후 집 안의 모든 표면과 설비, 수납장, 구석까지 꼼꼼하게 청소해 드립니다.',
-  APPLIANCE: '벽걸이·스탠드 에어컨과 세탁기를 분해해 살균 세척한 뒤 꼼꼼하게 재조립합니다.',
-  CONSTRUCTION: '공사 후 남은 콘크리트 먼지와 페인트 자국, 접착제 잔여물과 미세 먼지를 전문적으로 제거합니다.',
-  COMMERCIAL: '사무실, 회의실, 매장, 로비 등 다양한 규모의 상업 공간을 정기 또는 일회성으로 청소합니다.',
+  MATTRESS: '전문 장비로 먼지와 머리카락, 집먼지진드기 등 섬유 속 이물질을 제거하고 오염 유형에 맞는 전용 세제로 얼룩을 전처리합니다. \n습식 클리닝으로 깊은 오염까지 세척한 후 살균·탈취 케어를 진행하고, 최종 점검과 건조로 마무리합니다.',
+  FABRIC: '소파의 소재와 오염 상태를 꼼꼼하게 확인한 후, 전문 장비로 먼지와 이물질을 제거합니다. \n오염 유형에 맞는 전용 세제로 얼룩을 전처리하고, 전문 세척 장비를 활용해 섬유 속 깊은 오염까지 깨끗하게 세척합니다. \n이후 살균 및 탈취 케어를 진행하고, 최종 오염 상태와 건조 상태를 점검하여 마무리합니다.',
+  MOVE_IN: '현장 점검을 통해 폐기물과 생활용품을 분류하고, 불필요한 쓰레기 수거 및 배출과 함께 공간을 정리합니다. 바닥과 벽면 등 오염 구역을 깨끗하게 청소하고, 살균·탈취 작업과 최종 점검을 통해 쾌적한 생활공간으로 마무리합니다.',
+  APPLIANCE: '에어컨 상태와 오염도를 점검한 후 필터와 커버 등 주요 부품을 분해하여 세척하고, 전용 장비와 세제로 내부 열교환기까지 꼼꼼하게 청소합니다. 이후 살균 및 부품 조립을 진행하고, 정상 작동 여부와 최종 세척 상태를 확인하여 마무리합니다.',
+  CONSTRUCTION: '현장 점검 후 분진과 시멘트 가루 등 공사 잔여물을 제거하고, 창틀, 유리, 바닥, 벽면 및 각종 시설물을 꼼꼼하게 청소합니다. 마지막으로 전체 청소 상태를 점검하여 입주와 사용이 가능한 깨끗한 공간으로 마무리합니다.',
+  COMMERCIAL: '매장 및 사무실의 구조와 오염 상태를 점검한 후 먼지와 쓰레기를 제거하고, 바닥과 가구, 화장실·복도 등 공용 공간을 꼼꼼하게 청소합니다. 마지막으로 전체 청소 상태를 확인하여 쾌적하고 위생적인 업무 및 영업 환경으로 마무리합니다.',
   WAX_COATING: '마루와 타일 바닥에 왁스 코팅을 시공해 광택을 되살리고 표면을 보호합니다.',
   REGULAR_CLEANING: '주간·격주·월간 일정에 맞춰 거실, 주방, 욕실 등 생활 공간을 정기적으로 관리합니다.',
   ESTATE_CLEANING: '유품과 생활용품을 세심하게 분류·정리하고 공간을 깨끗하게 정돈해 드립니다.',
@@ -33,13 +33,6 @@ const categoryPrices: Record<ServiceCategory, number> = {
   REGULAR_CLEANING: 90000,
   ESTATE_CLEANING: 180000,
 };
-
-/** 기존 카테고리 사진 식별자를 원본 비율을 유지하는 이미지 주소로 변환합니다. */
-function getPhotoUrl(photoId: string): string {
-  return photoId.startsWith('/')
-    ? photoId
-    : `https://images.unsplash.com/${photoId}?w=900&auto=format`;
-}
 
 /** 공통 카테고리 화면을 특정 경로에 재사용할 때 선택적으로 고정 분류를 전달합니다. */
 interface CategoryPageProps {
@@ -110,7 +103,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
               <p className="text-xs font-semibold tracking-[0.2em] text-slate-400">SERVICE {serviceNumber}</p>
             </div>
             <h1 className="text-3xl font-black leading-tight text-brand sm:text-4xl">{categoryLabels[catKey]}</h1>
-            <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{categoryDescriptions[catKey]}</p>
+            <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base whitespace-pre-line">{categoryDescriptions[catKey]}</p>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
               <div>
@@ -168,7 +161,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
                       </figcaption>
                       <div className="flex aspect-[5/4] items-center justify-center bg-slate-50 p-1 sm:p-2">
                         <img
-                          src={getPhotoUrl(photoId)}
+                          src={photoId}
                           alt={`${categoryLabels[catKey]} ${label === 'BEFORE' ? '작업 전' : '작업 후'} 사진`}
                           className="h-full w-full object-contain"
                           onError={() => handlePhotoError(photoId)}
