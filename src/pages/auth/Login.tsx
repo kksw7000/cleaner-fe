@@ -8,11 +8,8 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, restoreSession } = useAuthStore();
-  const locationState = location.state as { from?: unknown; draftComment?: unknown; registered?: unknown } | null;
+  const locationState = location.state as { from?: unknown; registered?: unknown } | null;
   const from = typeof locationState?.from === 'string' ? locationState.from : '/';
-  const returnState = typeof locationState?.draftComment === 'string'
-    ? { draftComment: locationState.draftComment }
-    : undefined;
   const registrationComplete = locationState?.registered === true;
   const [form, setForm] = useState({ email: '', password: '' });
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -33,8 +30,8 @@ export default function Login() {
       login(form.email, tokenResponse.accessToken, role, tokenResponse.name);
       // 마이페이지로 이동하기 전에 본인 프로필을 조회해 전화번호를 포함한 최신 정보를 채웁니다.
       await restoreSession(false);
-      // 로그인 전 작성하던 댓글 같은 임시 상태가 있으면 이동 목적지로 다시 전달합니다.
-      navigate(from, { state: returnState });
+      // 댓글 입력은 로그인 이후에 시작하므로 인증 후 요청한 화면으로만 복귀합니다.
+      navigate(from);
     } catch {
       setError('로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.');
     } finally {
