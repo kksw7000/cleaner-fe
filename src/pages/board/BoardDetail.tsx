@@ -13,10 +13,9 @@ export default function BoardDetail() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { user, isLoggedIn } = useAuthStore();
-  const routeState = location.state as { draftComment?: unknown } | null;
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ title: '', content: '' });
-  const [commentContent, setCommentContent] = useState(() => typeof routeState?.draftComment === 'string' ? routeState.draftComment : '');
+  const [commentContent, setCommentContent] = useState('');
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingCommentContent, setEditingCommentContent] = useState('');
   const boardQuery = useQuery({ queryKey: ['board', id], queryFn: () => getBoard(id), enabled: isValidBoardId });
@@ -43,11 +42,11 @@ export default function BoardDetail() {
   /** 댓글 작성자 또는 관리자가 댓글을 삭제할 수 있는지 판별합니다. */
   const canDeleteComment = (comment: BoardComment) => canManageComment(comment) || user?.role === 'ADMIN';
   
-  /** 비로그인 사용자의 댓글 초안을 보존해 로그인으로 보내고, 인증된 경우 댓글을 등록합니다. */
+  /** 인증 상태를 다시 확인해 비로그인 요청을 막고, 로그인 회원의 댓글만 등록합니다. */
   const handleCommentSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!isLoggedIn) {
-      navigate('/login', { state: { from: location.pathname, draftComment: commentContent } });
+      navigate('/login', { state: { from: location.pathname } });
       return;
     }
     const content = commentContent.trim();
@@ -76,12 +75,15 @@ export default function BoardDetail() {
 
         <section className="mt-10 border-t border-slate-200 pt-8">
           <h2 className="mb-5 text-lg font-bold text-slate-900">댓글 <span className="text-teal-600">{post.comments.length}</span></h2>
-          <form onSubmit={handleCommentSubmit} className="mb-8">
+          {isLoggedIn ? <form onSubmit={handleCommentSubmit} className="mb-8">
             <label htmlFor="board-comment" className="sr-only">댓글 작성</label>
             <textarea id="board-comment" rows={3} value={commentContent} onChange={(event) => setCommentContent(event.target.value)} placeholder="댓글을 입력하세요." className="w-full resize-none rounded-lg border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
             <div className="mt-2 flex justify-end"><button type="submit" disabled={createCommentMutation.isPending} className="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-50">댓글 등록</button></div>
             {createCommentMutation.isError && <p role="alert" className="mt-2 text-sm text-red-600">댓글을 등록하지 못했습니다.</p>}
-          </form>
+          </form> : <div className="mb-8 rounded-lg border border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-600">
+            <p className="mb-2">댓글을 작성하려면 로그인해 주세요.</p>
+            <Link to="/login" state={{ from: location.pathname }} className="font-medium text-teal-600 hover:underline">로그인</Link>
+          </div>}
           <div className="divide-y divide-slate-100">
             {post.comments.map((comment) => <article key={comment.id} className="py-4"><div className="flex items-start justify-between gap-4"><div className="min-w-0 flex-1"><div className="mb-2 flex items-center gap-3 text-sm"><span className="font-semibold text-slate-700">{comment.authorName}</span><time className="text-xs text-slate-400">{formatBoardDate(comment.createdAt)}</time></div>
               {editingCommentId === comment.id ? <form onSubmit={(event) => { event.preventDefault(); const content = editingCommentContent.trim(); if (content) updateCommentMutation.mutate({ commentId: comment.id, content }); }}><textarea required rows={3} value={editingCommentContent} onChange={(event) => setEditingCommentContent(event.target.value)} className="w-full resize-none rounded-lg border border-slate-200 px-4 py-3 text-sm" aria-label="댓글 수정" /><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={() => setEditingCommentId(null)} className="rounded-lg border px-4 py-2 text-sm transition-colors hover:bg-slate-50">취소</button><button type="submit" disabled={updateCommentMutation.isPending} className="rounded-lg bg-teal-600 px-4 py-2 text-sm text-white transition-colors hover:bg-teal-700 disabled:opacity-50">저장</button></div>{updateCommentMutation.isError && <p role="alert" className="text-sm text-red-600">댓글을 수정하지 못했습니다.</p>}</form> : <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{comment.content}</p>}
