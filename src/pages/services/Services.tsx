@@ -6,7 +6,7 @@ const categories = Object.keys(categoryLabels) as ServiceCategory[];
 
 const categoryDescriptions: Record<ServiceCategory, string> = {
   MATTRESS: '자외선 살균과 고온 스팀 청소로 진드기, 알레르기 유발 물질과 세균을 제거합니다.',
-  FABRIC: '고압 스팀과 온수 추출 방식으로 패브릭을 깨끗하게 관리합니다.',
+  FABRIC: '고압 스팀과 온수 추출 방식으로 패브릭 소파를 깨끗하게 관리합니다.',
   MOVE_IN: '이사 전후 새 보금자리의 구석구석을 꼼꼼하게 청소합니다.',
   APPLIANCE: '에어컨과 세탁기를 분해해 세척하고 위생적으로 재조립합니다.',
   CONSTRUCTION: '공사 후 남은 먼지와 페인트 자국, 잔여물을 전문적으로 제거합니다.',
