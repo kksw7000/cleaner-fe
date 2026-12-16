@@ -40,7 +40,6 @@ export const categoryPhotos: Record<ServiceCategory, string[]> = {
     '/images/services/coating/광택1.jpg',
     '/images/services/coating/광택2.jpg',
     '/images/services/coating/광택3.jpg',
-    '/images/services/coating/광택4.jpg',
     '/images/services/coating/광택5.jpg',
     '/images/services/coating/광택6.jpg',
     '/images/services/coating/광택7.jpg',
