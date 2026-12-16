@@ -2,46 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { formatBoardDate, getBoards } from '@/features/board/BoardApi';
 import { useAuthStore } from '@/store/authStore';
+import { categoryPhotos } from '@/data/photoData';
 
-// 현장 사진을 두 행으로 나누어 서로 다른 이미지가 이어지도록 구성합니다.
-const row1Photos = [
-  '/images/services/mattress/매트1.jpg',
-  '/images/services/mattress/매트2.jpg',
-  '/images/services/mattress/매트3.jpg',
-  '/images/services/mattress/매트4.jpg',
-  '/images/services/mattress/매트5.jpg',
-  '/images/services/mattress/매트6.jpg',
-  '/images/services/mattress/매트8.jpg',
-  '/images/services/fabric/소파1.jpg',
-  '/images/services/fabric/소파2.jpg',
-  '/images/services/fabric/소파3.jpg',
-  '/images/services/fabric/소파4.jpg',
-  '/images/services/fabric/소파5.jpg',
-  '/images/services/fabric/소파6.jpg',
-  '/images/services/fabric/소파7.jpg',
-  '/images/services/fabric/소파8.jpg',
-  '/images/services/fabric/소파9.jpg',
-];
-
-const row2Photos = [
-  '/images/services/commercial/상가청소1.jpg',
-  '/images/services/commercial/상가청소2.jpg',
-  '/images/services/commercial/상가청소3.jpg',
-  '/images/services/commercial/상가청소4.jpg',
-  '/images/services/commercial/상가청소5.jpg',
-  '/images/services/commercial/상가청소6.jpg',
-  '/images/services/commercial/상가청소7.jpg',
-  '/images/services/commercial/상가청소8.jpg',
-  '/images/services/coating/광택1.jpg',
-  '/images/services/coating/광택2.jpg',
-  '/images/services/coating/광택3.jpg',
-  '/images/services/coating/광택4.jpg',
-  '/images/services/coating/광택5.jpg',
-  '/images/services/coating/광택6.jpg',
-  '/images/services/coating/광택7.jpg',
-  '/images/services/coating/광택8.jpg',
-  '/images/services/coating/광택9.jpg',
-];
+// 카테고리에 등록된 실제 파일만 두 행으로 나누어 홈 사진띠에도 표시합니다.
+const onsitePhotos = Object.values(categoryPhotos).flat();
+const row1Photos = onsitePhotos.filter((_, index) => index % 2 === 0);
+const row2Photos = onsitePhotos.filter((_, index) => index % 2 === 1);
 
 /** 현장 작업 사진을 양방향으로 흐르는 두 줄의 이미지 띠로 보여줍니다. */
 function OnSiteStrip() {
@@ -130,7 +96,7 @@ export default function Landing() {
       <section className="relative bg-[#0B1F3A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
-            src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1600&h=900&fit=crop&auto=format"
+            src="/images/services/commercial/상가청소1.jpg"
             alt="전문 청소 서비스"
             className="w-full h-full object-cover opacity-20"
           />
