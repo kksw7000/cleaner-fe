@@ -5,7 +5,8 @@ import { MessageCircleMore, MessageSquareText } from 'lucide-react';
 export default function FloatingQuickMenu() {
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const isOpen = isHovered || isFocused;
+  const [isTouchOpen, setIsTouchOpen] = useState(false);
+  const isOpen = isHovered || isFocused || isTouchOpen;
 
   return (
     <nav
@@ -75,6 +76,13 @@ export default function FloatingQuickMenu() {
           aria-label="상담 메뉴"
           aria-expanded={isOpen}
           aria-controls="floating-quick-menu-actions"
+          onPointerUp={(event) => {
+            // 터치 입력만 별도로 토글해 마우스 호버와 키보드 포커스 동작을 유지합니다.
+            if (event.pointerType === 'touch') {
+              setIsFocused(false);
+              setIsTouchOpen((open) => !open);
+            }
+          }}
           className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-slate-800 text-white shadow-lg transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 sm:h-[50px] sm:w-[50px]"
         >
           <MessageCircleMore aria-hidden="true" className="h-4 w-4 sm:h-6 sm:w-6" />
