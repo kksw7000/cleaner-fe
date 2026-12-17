@@ -104,6 +104,7 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
             </div>
             <h1 className="text-3xl font-black leading-tight text-brand sm:text-4xl">{categoryLabels[catKey]}</h1>
             <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base whitespace-pre-line">{categoryDescriptions[catKey]}</p>
+            <p className="mt-2 text-xs text-slate-400">문의는 오른쪽 아래 아이콘으로 해주세요.</p>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
               <div>
