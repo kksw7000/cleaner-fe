@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookText, MessageCircleMore, MessageSquareText } from 'lucide-react';
+import { MessageCircleMore, MessageSquareText } from 'lucide-react';
 
 /** 포인터나 키보드 포커스가 메뉴 영역에 머무는 동안 연락처 메뉴를 펼쳐 둡니다. */
 export default function FloatingQuickMenu() {
@@ -48,15 +48,15 @@ export default function FloatingQuickMenu() {
             <MessageSquareText aria-hidden="true" className="h-4 w-4 sm:h-6 sm:w-6" />
           </a>
           <a
-            href="https://pf.kakao.com/_xxxx"
+            href="https://open.kakao.com/o/swypp6wc"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="카카오톡 채널 상담 (새 탭)"
             title="카카오톡 채널 상담"
             tabIndex={isOpen ? 0 : -1}
-            className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#FEE500] text-[#191919] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FEE500] sm:h-[50px] sm:w-[50px]"
+            className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#795548] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#795548] sm:h-[50px] sm:w-[50px]"
           >
-            <MessageCircleMore aria-hidden="true" className="h-4 w-4 sm:h-6 sm:w-6" />
+            <img src="/images/kakaotalk.svg" alt="" aria-hidden="true" className="h-[18px] w-[18px] sm:h-[26px] sm:w-[26px]" />
           </a>
           <a
             href="https://blog.naver.com/colorous"
@@ -67,7 +67,7 @@ export default function FloatingQuickMenu() {
             tabIndex={isOpen ? 0 : -1}
             className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#03C75A] text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#03C75A] sm:h-[50px] sm:w-[50px]"
           >
-            <BookText aria-hidden="true" className="h-4 w-4 sm:h-6 sm:w-6" />
+            <img src="/images/naver.svg" alt="" aria-hidden="true" className="h-4 w-4 brightness-0 invert sm:h-6 sm:w-6" />
           </a>
         </div>
         <button
