@@ -97,6 +97,18 @@ export default function ServiceDetail() {
       return;
     }
     if (form.parkingAvailable === null) return;
+    if (!form.zonecode.trim()) {
+      setAddressError('주소 검색으로 우편번호를 선택해 주세요.');
+      return;
+    }
+    if (!form.roadAddress.trim()) {
+      setAddressError('주소 검색으로 도로명 주소를 선택해 주세요.');
+      return;
+    }
+    if (!form.detailAddress.trim()) {
+      setAddressError('상세 주소를 입력해 주세요.');
+      return;
+    }
     if (`${form.roadAddress} ${form.detailAddress}`.trim().length > 200) {
       setAddressError('도로명 주소와 상세 주소를 합쳐 200자 이내로 입력해 주세요.');
       return;
@@ -227,7 +239,7 @@ export default function ServiceDetail() {
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                     <label className="sr-only" htmlFor="detail-zonecode">우편번호</label>
                     <input id="detail-zonecode" readOnly required value={form.zonecode} className="w-full border border-slate-200 bg-slate-50 rounded px-3 py-2 text-sm" placeholder="우편번호" />
-                    <button type="button" onClick={() => setPostcodeOpen(true)} className="rounded border border-[#0B1F3A] px-3 py-2 text-xs font-semibold text-[#0B1F3A]">주소 검색</button>
+                    <button type="button" onClick={() => { setPostcodeError(''); setPostcodeOpen(true); }} className="rounded border border-[#0B1F3A] px-3 py-2 text-xs font-semibold text-[#0B1F3A]">주소 검색</button>
                   </div>
                   <label className="sr-only" htmlFor="detail-road-address">도로명 주소</label>
                   <input id="detail-road-address" readOnly required value={form.roadAddress} className="mt-2 w-full border border-slate-200 bg-slate-50 rounded px-3 py-2 text-sm" placeholder="도로명 주소" />

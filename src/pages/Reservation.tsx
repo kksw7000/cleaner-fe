@@ -274,7 +274,7 @@ export default function Reservation() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <label className="sr-only" htmlFor="reservation-zonecode">우편번호</label>
             <input id="reservation-zonecode" readOnly value={form.zonecode} aria-invalid={!!validationErrors.zonecode} className="w-full rounded border border-slate-200 bg-slate-50 px-4 py-3 text-sm" placeholder="우편번호" />
-            <button type="button" onClick={() => setPostcodeOpen(true)} className="rounded border border-[#0B1F3A] px-5 py-3 text-sm font-semibold text-[#0B1F3A] transition-colors hover:bg-slate-50">주소 검색</button>
+            <button type="button" onClick={() => { setPostcodeError(''); setPostcodeOpen(true); }} className="rounded border border-[#0B1F3A] px-5 py-3 text-sm font-semibold text-[#0B1F3A] transition-colors hover:bg-slate-50">주소 검색</button>
           </div>
           {validationErrors.zonecode && <p role="alert" className="mt-1 text-xs text-red-600">{validationErrors.zonecode}</p>}
           {postcodeError && <p role="alert" className="mt-1 text-xs text-red-600">{postcodeError}</p>}
