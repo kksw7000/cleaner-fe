@@ -8,7 +8,7 @@ export interface AdminPage<T> { content: T[]; page: number; size: number; totalE
 export interface AdminMember { id: number; email: string; name: string; phoneNumber: string | null; role: 'USER' | 'ADMIN'; suspended: boolean; oauthProvider: string | null; createdAt: string | null }
 /** 예약 응답 DTO의 필드와 상태를 그대로 표현합니다. */
 export type ReservationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'CANCELED' | 'COMPLETED';
-export interface AdminReservation { id: number; serviceCategories: ServiceCategory[]; scheduledAt: string; address: string; contactName: string; contactPhone: string; requestNote: string | null; status: ReservationStatus; memberId: number; memberName: string; createdAt: string; updatedAt: string }
+export interface AdminReservation { id: number; serviceCategories: ServiceCategory[]; scheduledAt: string; address: string; zonecode: string | null; roadAddress: string | null; jibunAddress: string | null; detailAddress: string | null; parkingAvailable: boolean | null; contactName: string; contactPhone: string; requestNote: string | null; status: ReservationStatus; memberId: number; memberName: string; createdAt: string; updatedAt: string }
 /** 영속 서비스 상품 DTO와 일치하는 공개·관리 상품입니다. */
 export interface ServiceProduct { id: number; name: string; category: ServiceCategory; description: string; price: number; imageId: string }
 /** 실제 저장소의 건수 및 상태별 예약 집계 응답입니다. */

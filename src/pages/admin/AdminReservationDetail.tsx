@@ -78,6 +78,21 @@ export default function AdminReservationDetail() {
             <div className="border-b border-slate-100 px-5 py-4 sm:px-6"><dt className="text-xs font-medium text-slate-500">서비스 종류</dt><dd className="mt-1 font-semibold text-teal-800">{reservation.serviceCategories.map((category) => categoryLabels[category]).join(', ')}</dd></div>
             <div className="border-b border-slate-100 px-5 py-4 sm:px-6"><dt className="text-xs font-medium text-slate-500">예약 일시</dt><dd className="mt-1 font-semibold text-slate-900">{reservation.scheduledAt.replace('T', ' ')}</dd></div>
             <div className="border-b border-slate-100 px-5 py-4 sm:col-span-2 sm:px-6"><dt className="text-xs font-medium text-slate-500">방문 주소</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-slate-900">{reservation.address}</dd></div>
+            <div className="border-b border-slate-100 px-5 py-4 sm:col-span-2 sm:px-6">
+              <dt className="text-xs font-medium text-slate-500">주소 상세 정보</dt>
+              {reservation.zonecode || reservation.roadAddress || reservation.jibunAddress || reservation.detailAddress
+                ? <dd className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                  <p><span className="text-slate-500">우편번호:</span> {reservation.zonecode || '—'}</p>
+                  <p><span className="text-slate-500">도로명 주소:</span> {reservation.roadAddress || '—'}</p>
+                  <p><span className="text-slate-500">지번 주소:</span> {reservation.jibunAddress || '—'}</p>
+                  <p><span className="text-slate-500">상세 주소:</span> {reservation.detailAddress || '—'}</p>
+                </dd>
+                : <dd className="mt-1 text-sm text-slate-500">기존 예약으로 저장된 주소 상세 정보가 없습니다.</dd>}
+            </div>
+            <div className="border-b border-slate-100 px-5 py-4 sm:col-span-2 sm:px-6">
+              <dt className="text-xs font-medium text-slate-500">주차 가능 여부</dt>
+              <dd className="mt-1 text-sm text-slate-900">{typeof reservation.parkingAvailable !== 'boolean' ? '기존 예약 정보 없음' : reservation.parkingAvailable ? '가능' : '불가능'}</dd>
+            </div>
             <div className="px-5 py-4 sm:col-span-2 sm:px-6"><dt className="text-xs font-medium text-slate-500">요청 사항</dt><dd className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{reservation.requestNote || '요청 사항이 없습니다.'}</dd></div>
           </dl>
         </section>

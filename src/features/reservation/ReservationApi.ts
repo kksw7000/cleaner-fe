@@ -6,6 +6,11 @@ export interface ReservationCreateRequest {
   serviceCategories: ServiceCategory[];
   scheduledAt: string;
   address: string;
+  zonecode: string;
+  roadAddress: string;
+  jibunAddress: string;
+  detailAddress: string;
+  parkingAvailable: boolean;
   contactName: string;
   contactPhone: string;
   requestNote: string | null;
@@ -27,6 +32,11 @@ export interface MemberReservation {
   serviceCategories: ServiceCategory[];
   scheduledAt: string;
   address: string;
+  zonecode: string | null;
+  roadAddress: string | null;
+  jibunAddress: string | null;
+  detailAddress: string | null;
+  parkingAvailable: boolean | null;
   contactName: string;
   contactPhone: string;
   requestNote: string | null;
