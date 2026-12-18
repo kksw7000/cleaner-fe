@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { categoryLabels, categoryIcons } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getServices } from '@/features/admin/AdminApi';
 import { createReservation } from '@/features/reservation/ReservationApi';
 import { toReservationCreateRequest } from '@/features/reservation/ReservationRequest';
+import { embedDaumPostcode } from '@/features/reservation/DaumPostcode';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 /** 실제 서비스 상세 정보와 예약 신청 폼을 표시합니다. */
@@ -15,10 +16,20 @@ export default function ServiceDetail() {
   const navigate = useNavigate();
   const { isLoggedIn } = useAuthStore();
   const queryClient = useQueryClient();
+  const detailAddressInputRef = useRef<HTMLInputElement>(null);
+  const postcodeContainerRef = useRef<HTMLDivElement>(null);
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: () => getServices() });
 
   const service = servicesQuery.data?.find((item) => item.id === Number(id));
-  const [form, setForm] = useState({ contactName: '', contactPhone: '', date: '', time: '10:00', address: '', memo: '' });
+  const [form, setForm] = useState({
+    contactName: '', contactPhone: '', date: '', time: '10:00',
+    zonecode: '', roadAddress: '', jibunAddress: '', detailAddress: '',
+    parkingAvailable: null as boolean | null, memo: '',
+  });
+  const [postcodeOpen, setPostcodeOpen] = useState(false);
+  const [postcodeLoading, setPostcodeLoading] = useState(false);
+  const [postcodeError, setPostcodeError] = useState('');
+  const [addressError, setAddressError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const reservationMutation = useMutation({
     mutationFn: createReservation,
@@ -30,6 +41,38 @@ export default function ServiceDetail() {
       void queryClient.invalidateQueries({ queryKey: adminDashboardQueryKeys.period() });
     },
   });
+
+  useEffect(() => {
+    if (!postcodeOpen || !postcodeContainerRef.current) return;
+    let active = true;
+    setPostcodeLoading(true);
+    setPostcodeError('');
+    void embedDaumPostcode(
+      postcodeContainerRef.current,
+      (data) => {
+        setForm((current) => ({
+          ...current,
+          zonecode: data.zonecode,
+          roadAddress: data.roadAddress,
+          jibunAddress: data.jibunAddress,
+          detailAddress: '',
+        }));
+        setAddressError('');
+        setPostcodeOpen(false);
+        window.setTimeout(() => detailAddressInputRef.current?.focus(), 0);
+      },
+      () => setPostcodeOpen(false),
+      () => active,
+    ).catch((error: unknown) => {
+      if (active) setPostcodeError(error instanceof Error ? error.message : '우편번호 검색을 불러오지 못했습니다.');
+    }).finally(() => {
+      if (active) setPostcodeLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [postcodeOpen]);
 
   if (servicesQuery.isPending) return <p role="status" className="py-16 text-center">서비스를 불러오는 중입니다.</p>;
   if (servicesQuery.isError) return <p role="alert" className="py-16 text-center text-red-600">서비스 정보를 불러오지 못했습니다.</p>;
@@ -53,11 +96,32 @@ export default function ServiceDetail() {
       navigate('/login', { state: { from: `/services/detail/${id}` } });
       return;
     }
+    if (form.parkingAvailable === null) return;
+    if (!form.zonecode.trim()) {
+      setAddressError('주소 검색으로 우편번호를 선택해 주세요.');
+      return;
+    }
+    if (!form.roadAddress.trim()) {
+      setAddressError('주소 검색으로 도로명 주소를 선택해 주세요.');
+      return;
+    }
+    if (!form.detailAddress.trim()) {
+      setAddressError('상세 주소를 입력해 주세요.');
+      return;
+    }
+    if (`${form.roadAddress} ${form.detailAddress}`.trim().length > 200) {
+      setAddressError('도로명 주소와 상세 주소를 합쳐 200자 이내로 입력해 주세요.');
+      return;
+    }
     reservationMutation.mutate(toReservationCreateRequest({
       serviceCategories: [service.category],
       date: form.date,
       time: form.time,
-      address: form.address,
+      zonecode: form.zonecode,
+      roadAddress: form.roadAddress,
+      jibunAddress: form.jibunAddress,
+      detailAddress: form.detailAddress,
+      parkingAvailable: form.parkingAvailable,
       contactName: form.contactName,
       contactPhone: form.contactPhone,
       requestNote: form.memo,
@@ -155,7 +219,7 @@ export default function ServiceDetail() {
                 </div>
                 <div>
                   <label className="text-xs font-medium text-slate-500 block mb-1">연락처</label>
-                  <input type="tel" required maxLength={20} value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]" />
+                  <input type="tel" required pattern="01[016789]-?[0-9]{3,4}-?[0-9]{4}" maxLength={13} value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]" placeholder="010-0000-0000" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -169,10 +233,34 @@ export default function ServiceDetail() {
                     </select>
                   </div>
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-500 block mb-1">주소</label>
-                  <input type="text" required placeholder="주소를 입력하세요" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]" />
-                </div>
+                {/* 서비스 상세의 예약 폼도 새 주소 DTO에 맞춰 분리 주소와 주차 정보를 받습니다. */}
+                <fieldset>
+                  <legend className="text-xs font-medium text-slate-500 block mb-1">서비스 주소 <span className="text-red-600">*</span></legend>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                    <label className="sr-only" htmlFor="detail-zonecode">우편번호</label>
+                    <input id="detail-zonecode" readOnly required value={form.zonecode} className="w-full border border-slate-200 bg-slate-50 rounded px-3 py-2 text-sm" placeholder="우편번호" />
+                    <button type="button" onClick={() => { setPostcodeError(''); setPostcodeOpen(true); }} className="rounded border border-[#0B1F3A] px-3 py-2 text-xs font-semibold text-[#0B1F3A]">주소 검색</button>
+                  </div>
+                  <label className="sr-only" htmlFor="detail-road-address">도로명 주소</label>
+                  <input id="detail-road-address" readOnly required value={form.roadAddress} className="mt-2 w-full border border-slate-200 bg-slate-50 rounded px-3 py-2 text-sm" placeholder="도로명 주소" />
+                  <label className="sr-only" htmlFor="detail-jibun-address">지번 주소</label>
+                  <input id="detail-jibun-address" readOnly value={form.jibunAddress} className="mt-2 w-full border border-slate-200 bg-slate-50 rounded px-3 py-2 text-sm" placeholder="지번 주소" />
+                  <label className="sr-only" htmlFor="detail-address">상세 주소</label>
+                  <input id="detail-address" ref={detailAddressInputRef} required maxLength={255} value={form.detailAddress} onChange={(e) => { setForm({ ...form, detailAddress: e.target.value }); setAddressError(''); }} className="mt-2 w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]" placeholder="상세 주소 (동, 호수, 층수)" />
+                  {addressError && <p role="alert" className="mt-1 text-xs text-red-600">{addressError}</p>}
+                  {postcodeError && <p role="alert" className="mt-1 text-xs text-red-600">{postcodeError}</p>}
+                </fieldset>
+                <fieldset>
+                  <legend className="text-xs font-medium text-slate-500 block mb-2">주차 가능 여부 <span className="text-red-600">*</span></legend>
+                  <div className="flex gap-3">
+                    {[{ value: true, label: '가능' }, { value: false, label: '불가능' }].map((option) => (
+                      <label key={option.label} className="flex cursor-pointer items-center gap-2 rounded border border-slate-200 px-3 py-2 text-sm">
+                        <input type="radio" name="detail-parking-available" required checked={form.parkingAvailable === option.value} onChange={() => setForm({ ...form, parkingAvailable: option.value })} className="accent-[#0B1F3A]" />
+                        {option.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <div>
                   <label className="text-xs font-medium text-slate-500 block mb-1">요청 사항 (선택)</label>
                   <textarea rows={3} placeholder="추가 요청 사항을 입력하세요." value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} className="w-full border border-slate-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B1F3A] resize-none" />
@@ -187,6 +275,16 @@ export default function ServiceDetail() {
                   </button>
                 </div>
                 {reservationMutation.isError && <p role="alert" className="text-sm text-red-600">?? ??? ??????. ?? ??? ???? ?? ??? ???.</p>}
+                {postcodeOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="detail-postcode-dialog-title">
+                  <div className="w-full max-w-lg overflow-hidden rounded-lg bg-white shadow-xl">
+                    <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                      <h2 id="detail-postcode-dialog-title" className="text-sm font-bold text-[#0B1F3A]">주소 검색</h2>
+                      <button type="button" onClick={() => setPostcodeOpen(false)} aria-label="주소 검색 닫기" className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100">닫기</button>
+                    </div>
+                    {postcodeLoading && <p role="status" className="px-4 py-3 text-sm text-slate-500">주소 검색을 불러오는 중입니다.</p>}
+                    {postcodeError ? <p role="alert" className="p-5 text-sm text-red-600">{postcodeError}</p> : <div ref={postcodeContainerRef} className="h-[480px] w-full" />}
+                  </div>
+                </div>}
               </form>
             </div>
           </div>
