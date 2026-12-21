@@ -1,9 +1,21 @@
 import { apiClient } from "@/api/ApiClient";
-import type { MyPageResponse, SignupResponse, TokenResponse } from "@/api/contracts";
+import type { GoogleOAuthConfigResponse, MyPageResponse, SignupResponse, TokenResponse } from "@/api/contracts";
 
 /** 이메일·비밀번호 로그인은 백엔드의 실제 /api/auth/login 계약으로만 호출합니다. */
 export async function login(email: string, password: string): Promise<TokenResponse> {
   const { data } = await apiClient.post<TokenResponse>("/api/auth/login", { email, password });
+  return data;
+}
+
+/** Google SDK 초기화에 필요한 Client ID만 백엔드에서 조회합니다. */
+export async function getGoogleOAuthConfig(): Promise<GoogleOAuthConfigResponse> {
+  const { data } = await apiClient.get<GoogleOAuthConfigResponse>('/api/auth/oauth/google/client-id');
+  return data;
+}
+
+/** Google이 발급한 Access Token을 백엔드 audience 검증 API로 전달합니다. */
+export async function loginWithOAuth(provider: 'google', accessToken: string): Promise<TokenResponse> {
+  const { data } = await apiClient.post<TokenResponse>(`/api/auth/oauth/${provider}`, { accessToken });
   return data;
 }
 
