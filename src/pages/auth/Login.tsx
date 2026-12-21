@@ -3,6 +3,12 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { login as loginApi } from '@/api/AuthApi';
 
+const socialProviders = [
+  { name: 'Google', logo: '/images/google.png', logoClass: '', buttonClass: 'bg-white text-slate-800 hover:bg-slate-100' },
+  { name: '네이버', logo: '/images/naver.svg', logoClass: 'brightness-0 invert', buttonClass: 'bg-[#03C75A] text-white hover:bg-[#02b350]' },
+  { name: '카카오', logo: '/images/kakaoicon.svg', logoClass: '', buttonClass: 'bg-[#FEE500] text-[#3B1E1E] hover:bg-[#f5dc00]' },
+];
+
 /** 인증 후 요청한 화면으로 복귀하면서 회원 프로필을 보강하는 로그인 화면입니다. */
 export default function Login() {
   const navigate = useNavigate();
@@ -94,10 +100,10 @@ export default function Login() {
 
           {/* 소셜 로그인 */}
           <div className="space-y-2">
-            {[{ name: 'Google', color: '#4285F4' }, { name: 'Naver', color: '#03C75A' }, { name: 'Kakao', color: '#FEE500' }].map((p) => (
-              <button key={p.name} type="button" onClick={() => setError('소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')} className="w-full flex items-center justify-center gap-3 py-3 border border-white/10 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors font-medium">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
-                {p.name}로 로그인
+            {socialProviders.map((provider) => (
+              <button key={provider.name} type="button" onClick={() => setError('소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')} className={`w-full flex items-center justify-center gap-3 py-3 rounded-lg text-sm transition-colors font-medium ${provider.buttonClass}`}>
+                <img src={provider.logo} alt="" aria-hidden="true" className={`h-5 w-5 object-contain ${provider.logoClass}`} />
+                {provider.name}로 로그인
               </button>
             ))}
           </div>

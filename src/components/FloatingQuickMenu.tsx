@@ -57,7 +57,7 @@ export default function FloatingQuickMenu() {
             tabIndex={isOpen ? 0 : -1}
             className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#795548] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#795548] sm:h-[50px] sm:w-[50px]"
           >
-            <img src="/images/kakaotalk.svg" alt="" aria-hidden="true" className="h-[18px] w-[18px] sm:h-[26px] sm:w-[26px]" />
+            <img src="/images/kakaoicon.svg" alt="" aria-hidden="true" className="h-[18px] w-[18px] sm:h-[26px] sm:w-[26px]" />
           </a>
           <a
             href="https://blog.naver.com/colorous"
