@@ -33,7 +33,7 @@
 - 인증이 필요한 요청에는 Access Token을 `Authorization: Bearer <token>` 헤더로 보냅니다. axios 요청 인터셉터에서 한 번에 붙입니다.
 - Refresh Token은 백엔드가 `/api/auth` 경로의 HttpOnly 쿠키로 관리하므로, 갱신·로그아웃 요청에는 `withCredentials: true`를 사용합니다.
 - 401 응답은 axios 응답 인터셉터에서 `/api/auth/refresh`로 한 번만 갱신을 시도한 뒤 원래 요청을 재시도합니다. 여러 요청이 동시에 401을 받아도 갱신은 한 번만 실행되도록 합니다. 갱신도 실패하면 저장한 Access Token을 제거하고 로그인 화면으로 보냅니다.
-- 프론트(3000)와 백엔드(8080)는 다른 origin입니다. 쿠키 기반 갱신을 쓰려면 백엔드 CORS 설정에서 프론트 origin과 credentials를 허용해야 합니다. 현재 `SecurityConfig`에는 CORS 설정이 없으므로, 실제 연동 전에 백엔드 설정 또는 Vite 개발 프록시를 준비합니다.
+- 프론트(3000)와 백엔드는 다른 origin일 수 있습니다. 쿠키 기반 갱신에는 백엔드 CORS에서 허용된 프론트 origin과 credentials를 설정해야 하며, `SecurityConfig`는 `app.cors.allowed-origins` 값을 사용합니다.
 - 응답 타입은 백엔드 DTO에 맞춰 `src/types`에 정의합니다.
 - 토큰을 `console.log`로 출력하거나 URL에 담지 않습니다.
 - 로그인 상태는 `features/auth` 한 곳에서만 관리합니다. 관리자 화면은 라우트 가드로 ADMIN 권한을 확인하되, 최종 권한 검증은 서버가 한다는 점을 전제로 합니다.
@@ -44,7 +44,9 @@
 
 - 인증: `POST /api/auth/signup`, `/login`, `/oauth/{provider}`, `/refresh`, `/logout`, `DELETE /api/auth/withdraw`
   - 소셜 로그인은 provider별 별도 URL이 아니라 `/api/auth/oauth/{provider}`에 `{ "accessToken": "..." }`를 보냅니다.
-  - 로그인·소셜 로그인·갱신은 `{ accessToken, tokenType, accessTokenExpiresIn }`을 반환합니다.
+  - 로그인·소셜 로그인·갱신은 `{ accessToken, tokenType, accessTokenExpiresIn, email, name, role }`을 반환합니다.
+  - Google 로그인은 `GET /api/auth/oauth/google/client-id`에서 공개 Client ID를 받아 Google Identity Services Access Token을 소셜 로그인 API에 전달합니다. 백엔드는 Google tokeninfo의 발급 대상과 userinfo의 인증 이메일을 확인하며, Client Secret은 브라우저에 전달하지 않습니다.
+  - 소셜 이메일이 기존 회원과 일치하면 자동 연결하지 않고 `409`와 `OAUTH_EMAIL_EXISTS`를 반환합니다. 사용자는 기존 로그인 방식으로 로그인해야 합니다.
 - 마이페이지: `GET/PATCH /api/mypage`, `PATCH /api/mypage/password`
   - `GET/PATCH /users/me`는 현재 백엔드에 없습니다.
 - 게시글: `GET/POST /api/boards`, `GET/PATCH/DELETE /api/boards/{id}`, 댓글 CRUD(`/api/boards/{id}/comments...`)
@@ -52,6 +54,7 @@
 - 예약: `POST/GET /api/reservations`, `GET /api/reservations/availability?year=&month=`
 - 알림: `/api/notifications` 및 SSE 스트림 `/api/notifications/stream`
 - 관리자(ADMIN): `/admin/boards`, `/admin/members`, `/admin/reservations`, `/admin/dashboard`, `/admin/services` 관리 API
+  - 관리자 회원 응답의 `oauthProvider`는 `google`, `kakao`, `naver` 또는 `null`이며, 회원 유형 열에서 각각 구글·카카오·네이버·이메일 가입으로 표시합니다.
   - 관리자 API에는 `/api` 접두사가 없습니다. 대시보드는 `GET /admin/dashboard?period=WEEK|MONTH|QUARTER|YEAR`로 누적 집계와 기간별 생성 통계를 반환하며, 기간 생략 시 MONTH를 사용합니다.
   - 서비스 카탈로그는 공개 `GET /api/services?category=`와 관리자 `POST /admin/services`, `PUT /admin/services/{id}`, `DELETE /admin/services/{id}`를 사용합니다.
 - 목록 API 응답이 Spring `Page` 형태(`content`, `totalElements`, `number`, `size`)인지 컨트롤러를 확인한 뒤 타입을 정의합니다.

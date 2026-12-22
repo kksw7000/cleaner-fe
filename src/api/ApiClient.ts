@@ -19,6 +19,7 @@ const authEndpointsWithoutRefresh = new Set([
   '/api/auth/signup',
   '/api/auth/logout',
   '/api/auth/refresh',
+  '/api/auth/oauth/google',
 ]);
 
 /** Refresh Token 쿠키로 Access Token을 갱신하고 동시 만료 요청은 하나의 요청으로 합칩니다. */

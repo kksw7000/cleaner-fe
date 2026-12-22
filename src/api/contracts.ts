@@ -3,9 +3,15 @@ export interface TokenResponse {
   accessToken: string;
   tokenType: string;
   accessTokenExpiresIn: number;
+  email: string;
   /** 회원가입 또는 프로필에서 저장한 닉네임입니다. */
   name: string;
   role: 'USER' | 'ADMIN';
+}
+
+/** 로그인 페이지에서 Google Identity Services를 초기화할 때 사용하는 공개 설정입니다. */
+export interface GoogleOAuthConfigResponse {
+  clientId: string;
 }
 
 /** 백엔드 회원가입 API가 돌려주는 공개 회원 정보입니다. */

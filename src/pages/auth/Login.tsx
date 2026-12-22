@@ -1,13 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
 import { useAuthStore } from '@/store/authStore';
-import { login as loginApi } from '@/api/AuthApi';
+import { getGoogleOAuthConfig, login as loginApi, loginWithOAuth } from '@/api/AuthApi';
+
+const googleIdentityScriptUrl = 'https://accounts.google.com/gsi/client';
+let googleIdentityScriptPromise: Promise<void> | null = null;
 
 const socialProviders = [
-  { name: 'Google', logo: '/images/google.png', logoClass: '', buttonClass: 'bg-white text-slate-800 hover:bg-slate-100' },
-  { name: '네이버', logo: '/images/naver.svg', logoClass: 'brightness-0 invert', buttonClass: 'bg-[#03C75A] text-white hover:bg-[#02b350]' },
-  { name: '카카오', logo: '/images/kakaoicon.svg', logoClass: '', buttonClass: 'bg-[#FEE500] text-[#3B1E1E] hover:bg-[#f5dc00]' },
+  { id: 'google', name: 'Google', logo: '/images/google.png', logoClass: '', buttonClass: 'bg-white text-slate-800 hover:bg-[#E8F0FE] hover:text-[#1A73E8] hover:shadow-md hover:scale-[1.02]' },
+  { id: 'naver', name: '네이버', logo: '/images/naver.svg', logoClass: 'brightness-0 invert', buttonClass: 'bg-[#03C75A] text-white hover:bg-[#02b350] hover:shadow-md hover:scale-[1.02]' },
+  { id: 'kakao', name: '카카오', logo: '/images/kakaoicon.svg', logoClass: '', buttonClass: 'bg-[#FEE500] text-[#3B1E1E] hover:bg-[#E5C900] hover:shadow-md hover:scale-[1.02]' },
 ];
+
+/** Google SDK를 한 번만 불러와 팝업 기반 OAuth 요청을 사용할 수 있게 준비합니다. */
+function loadGoogleIdentityScript(): Promise<void> {
+  if (window.google?.accounts.oauth2) return Promise.resolve();
+  if (googleIdentityScriptPromise) return googleIdentityScriptPromise;
+
+  googleIdentityScriptPromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = googleIdentityScriptUrl;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google?.accounts.oauth2) {
+        resolve();
+        return;
+      }
+      googleIdentityScriptPromise = null;
+      reject(new Error('Google Identity Services failed to initialize.'));
+    };
+    script.onerror = () => {
+      googleIdentityScriptPromise = null;
+      reject(new Error('Google Identity Services could not be loaded.'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return googleIdentityScriptPromise;
+}
 
 /** 인증 후 요청한 화면으로 복귀하면서 회원 프로필을 보강하는 로그인 화면입니다. */
 export default function Login() {
@@ -17,31 +49,148 @@ export default function Login() {
   const locationState = location.state as { from?: unknown; registered?: unknown } | null;
   const from = typeof locationState?.from === 'string' ? locationState.from : '/';
   const registrationComplete = locationState?.registered === true;
+  const [googleClientId, setGoogleClientId] = useState('');
+  const [isGoogleReady, setIsGoogleReady] = useState(false);
+  const [googleSetupError, setGoogleSetupError] = useState('');
   const [form, setForm] = useState({ email: '', password: '' });
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittingMethod, setSubmittingMethod] = useState<'google' | 'email' | null>(null);
+  const isSubmittingRef = useRef(false);
+  const loginAttemptIdRef = useRef(0);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const prepareGoogleLogin = async () => {
+      try {
+        const [config] = await Promise.all([getGoogleOAuthConfig(), loadGoogleIdentityScript()]);
+        if (!config.clientId.trim()) {
+          throw new Error('Google OAuth Client ID is not configured.');
+        }
+        if (isMounted) {
+          setGoogleClientId(config.clientId);
+          setIsGoogleReady(true);
+        }
+      } catch {
+        if (isMounted) {
+          setGoogleSetupError('구글 로그인을 준비하지 못했습니다. 서버의 GOOGLE_CLIENT_ID와 Google 승인 도메인을 확인해 주세요.');
+        }
+      }
+    };
+
+    void prepareGoogleLogin();
+    return () => {
+      isMounted = false;
+      // 화면을 떠난 뒤 도착한 인증 응답이 세션이나 화면 상태를 바꾸지 못하게 무효화합니다.
+      loginAttemptIdRef.current += 1;
+      isSubmittingRef.current = false;
+    };
+  }, []);
+
+  /** Google과 이메일 로그인이 한 번에 하나의 시도만 실행하도록 공용 잠금을 획득합니다. */
+  const beginLoginAttempt = (method: 'google' | 'email') => {
+    if (isSubmittingRef.current) return null;
+
+    isSubmittingRef.current = true;
+    const attemptId = ++loginAttemptIdRef.current;
+    setIsSubmitting(true);
+    setSubmittingMethod(method);
+    return attemptId;
+  };
+
+  /** 현재 시도만 잠금을 해제해 오래된 콜백이 새 시도의 상태를 건드리지 않게 합니다. */
+  const finishLoginAttempt = (attemptId: number) => {
+    if (loginAttemptIdRef.current !== attemptId) return;
+
+    loginAttemptIdRef.current += 1;
+    isSubmittingRef.current = false;
+    setIsSubmitting(false);
+    setSubmittingMethod(null);
+  };
+
+  /** Google 팝업에서 Access Token을 받은 뒤 백엔드 세션을 만들고 원래 화면으로 이동합니다. */
+  const handleGoogleLogin = () => {
+    const googleOAuth = window.google?.accounts.oauth2;
+    if (!googleClientId || !googleOAuth) {
+      setError('구글 로그인 준비가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
+    const attemptId = beginLoginAttempt('google');
+    if (attemptId === null) return;
+    setError('');
+    try {
+      const tokenClient = googleOAuth.initTokenClient({
+        client_id: googleClientId,
+        scope: 'openid email profile',
+        callback: async (response) => {
+          if (loginAttemptIdRef.current !== attemptId) return;
+          if (response.error || !response.access_token) {
+            setError('Google 인증을 완료하지 못했습니다. 다시 시도해 주세요.');
+            finishLoginAttempt(attemptId);
+            return;
+          }
+
+          try {
+            const tokenResponse = await loginWithOAuth('google', response.access_token);
+            // 백엔드 응답이 늦게 도착했다면 이미 끝난 세션을 덮어쓰지 않습니다.
+            if (loginAttemptIdRef.current !== attemptId) return;
+            login(tokenResponse.email, tokenResponse.accessToken, tokenResponse.role, tokenResponse.name);
+            await restoreSession(false);
+            if (loginAttemptIdRef.current === attemptId && useAuthStore.getState().isLoggedIn) navigate(from);
+          } catch (loginError: unknown) {
+            if (loginAttemptIdRef.current !== attemptId) return;
+            if (axios.isAxiosError<{ code?: string }>(loginError)
+              && loginError.response?.data?.code === 'OAUTH_EMAIL_EXISTS') {
+              setError('이미 가입된 계정입니다. 기존 로그인 방식으로 로그인해 주세요.');
+            } else {
+              setError('구글 로그인에 실패했습니다. 다시 시도해 주세요.');
+            }
+          } finally {
+            finishLoginAttempt(attemptId);
+          }
+        },
+        error_callback: () => {
+          if (loginAttemptIdRef.current !== attemptId) return;
+          setError('Google 인증 창을 완료하지 못했습니다. 다시 시도해 주세요.');
+          finishLoginAttempt(attemptId);
+        },
+      });
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch {
+      if (loginAttemptIdRef.current === attemptId) {
+        setError('구글 로그인 창을 열지 못했습니다. 다시 시도해 주세요.');
+        finishLoginAttempt(attemptId);
+      }
+    }
+  };
 
   /** 입력을 검증하고 로그인·프로필 복구를 마친 뒤 목적지로 이동합니다. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.email || !form.password) { setError('이메일과 비밀번호를 모두 입력해 주세요.'); return; }
+    const attemptId = beginLoginAttempt('email');
+    if (attemptId === null) return;
     setError('');
-    setIsSubmitting(true);
     try {
       // 1. 로그인 API에서 토큰을 받습니다.
       const tokenResponse = await loginApi(form.email, form.password);
+      if (loginAttemptIdRef.current !== attemptId) return;
       const role = tokenResponse.role;
       // 로그인 직후에도 회원가입 시 저장한 닉네임을 표시하도록 서버 응답의 이름을 전달합니다.
       login(form.email, tokenResponse.accessToken, role, tokenResponse.name);
       // 마이페이지로 이동하기 전에 본인 프로필을 조회해 전화번호를 포함한 최신 정보를 채웁니다.
       await restoreSession(false);
       // 댓글 입력은 로그인 이후에 시작하므로 인증 후 요청한 화면으로만 복귀합니다.
-      navigate(from);
+      if (loginAttemptIdRef.current === attemptId && useAuthStore.getState().isLoggedIn) navigate(from);
     } catch {
-      setError('로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.');
+      if (loginAttemptIdRef.current === attemptId) {
+        setError('로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.');
+      }
     } finally {
-      setIsSubmitting(false);
+      finishLoginAttempt(attemptId);
     }
   };
 
@@ -87,7 +236,7 @@ export default function Login() {
                 </button>
               </div>
             </div>
-            <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-white text-[#0B1F3A] font-black rounded hover:bg-blue-600 hover:text-white transition-colors text-sm tracking-wide disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-white text-[#0B1F3A] font-black rounded hover:bg-blue-600 hover:text-white hover:shadow-md hover:scale-[1.02] transition-all text-sm tracking-wide disabled:cursor-not-allowed disabled:opacity-60">
               로그인
             </button>
           </form>
@@ -101,11 +250,18 @@ export default function Login() {
           {/* 소셜 로그인 */}
           <div className="space-y-2">
             {socialProviders.map((provider) => (
-              <button key={provider.name} type="button" onClick={() => setError('소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')} className={`w-full flex items-center justify-center gap-3 py-3 rounded-lg text-sm transition-colors font-medium ${provider.buttonClass}`}>
+              <button
+                key={provider.id}
+                type="button"
+                disabled={isSubmitting || (provider.id === 'google' && !isGoogleReady)}
+                onClick={provider.id === 'google' ? handleGoogleLogin : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
+                className={`w-full flex items-center justify-center gap-3 py-3 rounded-lg text-sm transition-all duration-200 font-medium disabled:cursor-not-allowed disabled:opacity-60 ${provider.buttonClass}`}
+              >
                 <img src={provider.logo} alt="" aria-hidden="true" className={`h-5 w-5 object-contain ${provider.logoClass}`} />
-                {provider.name}로 로그인
+                {provider.id === 'google' && submittingMethod === 'google' ? 'Google 로그인 중...' : `${provider.name}로 로그인`}
               </button>
             ))}
+            {googleSetupError && <p className="text-center text-xs text-white">{googleSetupError}</p>}
           </div>
 
           <p className="text-center text-sm text-slate-500 mt-4">

@@ -24,14 +24,14 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <aside className="w-56 bg-[#060F1E] text-white flex flex-col shrink-0">
+    <div className="min-h-screen bg-slate-50">
+      <aside className="fixed inset-y-0 left-0 z-30 flex h-screen w-56 shrink-0 flex-col bg-[#060F1E] text-white">
         <div className="h-16 flex items-center px-5 border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="font-bold text-md tracking-wide">{user?.nickname}</span>
           </div>
         </div>
-        <nav className="flex-1 py-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto py-4">
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}
               className={({ isActive }) => `flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${isActive ? 'bg-white/10 text-white font-semibold' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
@@ -46,14 +46,14 @@ export default function AdminLayout() {
             {!!notificationQuery.data?.unreadCount && <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">{notificationQuery.data.unreadCount > 99 ? '99+' : notificationQuery.data.unreadCount}</span>}
           </Link>
         </nav>
-        <div className="border-t border-white/10">
+        <div className="mt-auto border-t border-white/10">
           <Link to="/" className="flex items-center gap-3 px-5 py-3 text-sm text-slate-400 transition-colors hover:bg-white/5 hover:text-white">
             <span aria-hidden="true">🏠</span>
             홈으로
           </Link>
         </div>
       </aside>
-      <main className="admin-interactions flex-1 overflow-auto"><Outlet /></main>
+      <main className="admin-interactions ml-56 min-h-screen overflow-auto"><Outlet /></main>
     </div>
   );
 }
