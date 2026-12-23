@@ -43,9 +43,11 @@
 백엔드 컨트롤러를 기준으로 아래 경로만 구현되어 있습니다. 화면을 만들 때 문서상의 예정 경로를 실제 경로로 가정하지 않습니다.
 
 - 인증: `POST /api/auth/signup`, `/login`, `/oauth/{provider}`, `/refresh`, `/logout`, `DELETE /api/auth/withdraw`
-  - 소셜 로그인은 provider별 별도 URL이 아니라 `/api/auth/oauth/{provider}`에 `{ "accessToken": "..." }`를 보냅니다.
+  - Google은 `/api/auth/oauth/google`에 `{ "accessToken": "..." }`를 보내고, Kakao는 `GET /oauth2/authorization/kakao`에서 Spring Security OAuth2 Client 흐름을 시작합니다.
+  - Kakao 콜백은 백엔드 `/login/oauth2/code/kakao`가 처리하고, 성공 후 `/auth/kakao/callback` 프런트 경로로 내부 토큰 정보를 전달합니다.
   - 로그인·소셜 로그인·갱신은 `{ accessToken, tokenType, accessTokenExpiresIn, email, name, role }`을 반환합니다.
   - Google 로그인은 `GET /api/auth/oauth/google/client-id`에서 공개 Client ID를 받아 Google Identity Services Access Token을 소셜 로그인 API에 전달합니다. 백엔드는 Google tokeninfo의 발급 대상과 userinfo의 인증 이메일을 확인하며, Client Secret은 브라우저에 전달하지 않습니다.
+  - Kakao callback은 URL fragment를 즉시 제거한 뒤 Access Token을 auth store에 저장하고, Refresh Token은 백엔드 HttpOnly 쿠키로 유지합니다.
   - 소셜 이메일이 기존 회원과 일치하면 자동 연결하지 않고 `409`와 `OAUTH_EMAIL_EXISTS`를 반환합니다. 사용자는 기존 로그인 방식으로 로그인해야 합니다.
 - 마이페이지: `GET/PATCH /api/mypage`, `PATCH /api/mypage/password`
   - `GET/PATCH /users/me`는 현재 백엔드에 없습니다.

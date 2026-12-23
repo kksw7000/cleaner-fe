@@ -19,6 +19,17 @@ export async function loginWithOAuth(provider: 'google', accessToken: string): P
   return data;
 }
 
+/** 브라우저를 백엔드 OAuth2 Client 시작 경로로 이동시켜 Kakao의 state·인가 코드 검증을 사용합니다. */
+export function startKakaoLogin(): void {
+  const backendBaseUrl = import.meta.env.DEV
+    ? window.location.origin
+    : import.meta.env.VITE_API_BASE_URL;
+  if (!backendBaseUrl) {
+    throw new Error('VITE_API_BASE_URL must be configured before starting Kakao login.');
+  }
+  window.location.assign(new URL('/oauth2/authorization/kakao', backendBaseUrl).toString());
+}
+
 /** 회원가입은 화면의 닉네임·전화번호를 백엔드의 name·phoneNumber 계약으로 전달합니다. */
 export async function signup(
   email: string,
