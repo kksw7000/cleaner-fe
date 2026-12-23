@@ -3,7 +3,7 @@ export interface TokenResponse {
   accessToken: string;
   tokenType: string;
   accessTokenExpiresIn: number;
-  email: string;
+  email: string | null;
   /** 회원가입 또는 프로필에서 저장한 닉네임입니다. */
   name: string;
   role: 'USER' | 'ADMIN';
@@ -24,8 +24,8 @@ export interface SignupResponse {
 /** 실제 마이페이지 API는 /users/me가 아닌 /api/mypage를 사용합니다. */
 export interface MyPageResponse {
   id: number;
-  email: string;
+  email: string | null;
   name: string;
-  phoneNumber: string;
+  phoneNumber: string | null;
   role: 'USER' | 'ADMIN';
 }

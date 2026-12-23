@@ -6,9 +6,9 @@ import { advanceSessionGeneration, getSessionGeneration } from '@/api/sessionGen
 /** 세션 복구로 채우는 현재 회원 정보이며 role은 관리자 라우트 분기에 사용합니다. */
 interface User {
   id: number;
-  email: string;
+  email: string | null;
   nickname: string;
-  phone: string;
+  phone: string | null;
   role: 'USER' | 'ADMIN';
 }
 
@@ -19,7 +19,7 @@ interface AuthStore {
   isInitializing: boolean;
   restoreFailed: boolean;
   nicknamesByEmail: Record<string, string>;
-  login: (email: string, accessToken: string, role?: 'USER' | 'ADMIN', nickname?: string) => void;
+  login: (email: string | null, accessToken: string, role?: 'USER' | 'ADMIN', nickname?: string) => void;
   logout: () => void;
   restoreSession: (showLoading?: boolean) => Promise<void>;
   updateUser: (data: Partial<User>) => void;
@@ -44,11 +44,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
       user: {
         id: 1,
         email,
-        nickname: nickname || state.nicknamesByEmail[email] || email.split('@')[0],
+        nickname: nickname || (email ? state.nicknamesByEmail[email] || email.split('@')[0] : '소셜 회원'),
         phone: '',
         role,
       },
-      nicknamesByEmail: nickname
+      nicknamesByEmail: nickname && email
         ? { ...state.nicknamesByEmail, [email]: nickname }
         : state.nicknamesByEmail,
     }));
@@ -78,21 +78,26 @@ export const useAuthStore = create<AuthStore>((set) => ({
       const profile = await getCurrentProfile();
       // 이전 계정의 응답이면 현재 로그인 정보를 덮어쓰지 않습니다.
       if (getSessionGeneration() !== generation) return;
-      set((state) => ({
-        user: {
-          id: profile.id,
-          email: profile.email,
-          nickname: profile.name || state.nicknamesByEmail[profile.email] || profile.email.split('@')[0],
-          phone: profile.phoneNumber,
-          // 구버전 서버 응답에 role이 없더라도 로그인 시 확정한 권한을 잃지 않습니다.
-          role: profile.role === 'ADMIN' || profile.role === 'USER'
-            ? profile.role
-            : state.user?.role || (sessionStorage.getItem('userRole') === 'ADMIN' ? 'ADMIN' : 'USER'),
-        },
-        isLoggedIn: true,
-        isInitializing: false,
-        restoreFailed: false,
-      }));
+      set((state) => {
+        const fallbackNickname = profile.email
+          ? state.nicknamesByEmail[profile.email] || profile.email.split('@')[0]
+          : '소셜 회원';
+        return {
+          user: {
+            id: profile.id,
+            email: profile.email,
+            nickname: profile.name || fallbackNickname,
+            phone: profile.phoneNumber,
+            // 구버전 서버 응답에 role이 없더라도 로그인 시 확정한 권한을 잃지 않습니다.
+            role: profile.role === 'ADMIN' || profile.role === 'USER'
+              ? profile.role
+              : state.user?.role || (sessionStorage.getItem('userRole') === 'ADMIN' ? 'ADMIN' : 'USER'),
+          },
+          isLoggedIn: true,
+          isInitializing: false,
+          restoreFailed: false,
+        };
+      });
     } catch (error: unknown) {
       // 로그아웃 또는 계정 전환 뒤 발생한 오류는 현재 세션의 실패로 처리하지 않습니다.
       if (getSessionGeneration() !== generation) return;
@@ -115,11 +120,12 @@ export const useAuthStore = create<AuthStore>((set) => ({
   updateUser: (data) =>
     set((state) => {
       if (!state.user) return { user: null };
+      const currentEmail = state.user.email;
 
       return {
         user: { ...state.user, ...data },
-        nicknamesByEmail: data.nickname !== undefined
-          ? { ...state.nicknamesByEmail, [state.user.email]: data.nickname }
+        nicknamesByEmail: data.nickname !== undefined && currentEmail !== null
+          ? { ...state.nicknamesByEmail, [currentEmail]: data.nickname }
           : state.nicknamesByEmail,
       };
     }),

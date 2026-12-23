@@ -32,7 +32,6 @@ import BoardDetail from '@/pages/board/BoardDetail';
 import BoardList from '@/pages/board/BoardList';
 import BoardWrite from '@/pages/board/BoardWrite';
 import Notifications from '@/pages/Notifications';
-import KakaoOAuthCallback from '@/pages/auth/KakaoOAuthCallback';
 
 /** 공통 헤더와 푸터가 필요한 페이지에만 공개 레이아웃을 적용합니다. */
 function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -111,18 +110,14 @@ export default function Router() {
   const isInitializing = useAuthStore((state) => state.isInitializing);
   const restoreFailed = useAuthStore((state) => state.restoreFailed);
   const restoreSession = useAuthStore((state) => state.restoreSession);
-  const isKakaoCallback = window.location.pathname === '/auth/kakao/callback';
-
   useEffect(() => {
-    // OAuth callback에 전달된 새 Access Token을 기존 세션 복구보다 먼저 소비해야 합니다.
-    if (isKakaoCallback) return;
     void restoreSession();
-  }, [isKakaoCallback, restoreSession]);
+  }, [restoreSession]);
 
-  if (!isKakaoCallback && isInitializing) {
+  if (isInitializing) {
     return <div role="status" className="flex min-h-screen items-center justify-center text-sm text-slate-500">계정 정보를 불러오는 중입니다.</div>;
   }
-  if (!isKakaoCallback && restoreFailed) {
+  if (restoreFailed) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-sm text-slate-600"><p role="alert">계정 정보를 불러오지 못했습니다.</p><button type="button" onClick={() => void restoreSession()} className="rounded bg-[#0B1F3A] px-4 py-2 font-semibold text-white">다시 시도</button></div>;
   }
 
@@ -131,7 +126,6 @@ export default function Router() {
       <AuthExpiryHandler />
       <ScrollToTop />
       <Routes>
-        <Route path="/auth/kakao/callback" element={<KakaoOAuthCallback />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
 

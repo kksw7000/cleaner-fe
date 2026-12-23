@@ -23,11 +23,6 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_BASE_URL,
           changeOrigin: true,
         },
-        // 브라우저의 Kakao 인가 시작 요청을 개발 백엔드로 전달합니다.
-        "/oauth2": {
-          target: env.VITE_API_BASE_URL,
-          changeOrigin: true,
-        },
         "/admin": {
           target: env.VITE_API_BASE_URL,
           changeOrigin: true,

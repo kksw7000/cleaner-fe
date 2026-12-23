@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuthStore } from '@/store/authStore';
-import { getGoogleOAuthConfig, login as loginApi, loginWithOAuth, startKakaoLogin } from '@/api/AuthApi';
+import { getGoogleOAuthConfig, login as loginApi, loginWithOAuth } from '@/api/AuthApi';
 
 const googleIdentityScriptUrl = 'https://accounts.google.com/gsi/client';
 let googleIdentityScriptPromise: Promise<void> | null = null;
@@ -10,7 +10,6 @@ let googleIdentityScriptPromise: Promise<void> | null = null;
 const socialProviders = [
   { id: 'google', name: 'Google', logo: '/images/google.png', logoClass: '', buttonClass: 'bg-white text-slate-800 hover:bg-[#E8F0FE] hover:text-[#1A73E8] hover:shadow-md hover:scale-[1.02]' },
   { id: 'naver', name: '네이버', logo: '/images/naver.svg', logoClass: 'brightness-0 invert', buttonClass: 'bg-[#03C75A] text-white hover:bg-[#02b350] hover:shadow-md hover:scale-[1.02]' },
-  { id: 'kakao', name: '카카오', logo: '/images/kakaoicon.svg', logoClass: '', buttonClass: 'bg-[#FEE500] text-[#3B1E1E] hover:bg-[#E5C900] hover:shadow-md hover:scale-[1.02]' },
 ];
 
 /** Google SDK를 한 번만 불러와 팝업 기반 OAuth 요청을 사용할 수 있게 준비합니다. */
@@ -41,22 +40,12 @@ function loadGoogleIdentityScript(): Promise<void> {
   return googleIdentityScriptPromise;
 }
 
-/** 백엔드 OAuth callback의 오류 코드를 내부 예외 문구 없이 사용자 안내로 변환합니다. */
-function getKakaoOAuthErrorMessage(errorCode: unknown): string {
-  if (errorCode === 'oauth_email_exists') return '이미 가입된 계정입니다. 기존 로그인 방식으로 로그인해 주세요.';
-  if (errorCode === 'account_suspended') return '정지된 계정입니다. 관리자에게 문의해 주세요.';
-  if (errorCode === 'invalid_kakao_response') return '카카오 로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.';
-  if (errorCode === 'session_restore_failed') return '로그인 후 회원 정보를 불러오지 못했습니다. 다시 시도해 주세요.';
-  if (typeof errorCode === 'string' && errorCode) return '카카오 로그인에 실패했습니다. 다시 시도해 주세요.';
-  return '';
-}
-
 /** 인증 후 요청한 화면으로 복귀하면서 회원 프로필을 보강하는 로그인 화면입니다. */
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, restoreSession } = useAuthStore();
-  const locationState = location.state as { from?: unknown; registered?: unknown; kakaoError?: unknown } | null;
+  const locationState = location.state as { from?: unknown; registered?: unknown } | null;
   const from = typeof locationState?.from === 'string' ? locationState.from : '/';
   const registrationComplete = locationState?.registered === true;
   const [googleClientId, setGoogleClientId] = useState('');
@@ -64,9 +53,9 @@ export default function Login() {
   const [googleSetupError, setGoogleSetupError] = useState('');
   const [form, setForm] = useState({ email: '', password: '' });
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [error, setError] = useState(() => getKakaoOAuthErrorMessage(locationState?.kakaoError));
+  const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittingMethod, setSubmittingMethod] = useState<'google' | 'kakao' | 'email' | null>(null);
+  const [submittingMethod, setSubmittingMethod] = useState<'google' | 'email' | null>(null);
   const isSubmittingRef = useRef(false);
   const loginAttemptIdRef = useRef(0);
 
@@ -99,8 +88,8 @@ export default function Login() {
     };
   }, []);
 
-  /** Google·Kakao·이메일 로그인이 한 번에 하나만 실행되도록 공용 잠금을 획득합니다. */
-  const beginLoginAttempt = (method: 'google' | 'kakao' | 'email') => {
+  /** Google·이메일 로그인이 한 번에 하나만 실행되도록 공용 잠금을 획득합니다. */
+  const beginLoginAttempt = (method: 'google' | 'email') => {
     if (isSubmittingRef.current) return null;
 
     isSubmittingRef.current = true;
@@ -174,21 +163,6 @@ export default function Login() {
         setError('구글 로그인 창을 열지 못했습니다. 다시 시도해 주세요.');
         finishLoginAttempt(attemptId);
       }
-    }
-  };
-
-  /** 원래 이동 목적지를 탭 세션에 보관하고 백엔드 Kakao OAuth2 인가 경로로 이동합니다. */
-  const handleKakaoLogin = () => {
-    const attemptId = beginLoginAttempt('kakao');
-    if (attemptId === null) return;
-    setError('');
-    try {
-      sessionStorage.setItem('kakaoLoginReturnTo', from);
-      startKakaoLogin();
-    } catch {
-      sessionStorage.removeItem('kakaoLoginReturnTo');
-      setError('카카오 로그인 페이지를 열지 못했습니다. 서버 주소를 확인해 주세요.');
-      finishLoginAttempt(attemptId);
     }
   };
 
@@ -281,17 +255,13 @@ export default function Login() {
                 disabled={isSubmitting || (provider.id === 'google' && !isGoogleReady)}
                 onClick={provider.id === 'google'
                   ? handleGoogleLogin
-                  : provider.id === 'kakao'
-                    ? handleKakaoLogin
-                    : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
+                  : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
                 className={`w-full flex items-center justify-center gap-3 py-3 rounded-lg text-sm transition-all duration-200 font-medium disabled:cursor-not-allowed disabled:opacity-60 ${provider.buttonClass}`}
               >
                 <img src={provider.logo} alt="" aria-hidden="true" className={`h-5 w-5 object-contain ${provider.logoClass}`} />
                 {provider.id === 'google' && submittingMethod === 'google'
                   ? 'Google 로그인 중...'
-                  : provider.id === 'kakao' && submittingMethod === 'kakao'
-                    ? '카카오 로그인 중...'
-                    : `${provider.name}로 로그인`}
+                  : `${provider.name}로 로그인`}
               </button>
             ))}
             {googleSetupError && <p className="text-center text-xs text-white">{googleSetupError}</p>}
