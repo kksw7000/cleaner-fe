@@ -110,7 +110,6 @@ export default function Router() {
   const isInitializing = useAuthStore((state) => state.isInitializing);
   const restoreFailed = useAuthStore((state) => state.restoreFailed);
   const restoreSession = useAuthStore((state) => state.restoreSession);
-
   useEffect(() => {
     void restoreSession();
   }, [restoreSession]);

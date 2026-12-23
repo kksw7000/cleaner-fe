@@ -3,7 +3,7 @@ import type { MyPageResponse } from '@/api/contracts';
 
 /** 백엔드 프로필 수정 요청 필드는 화면 닉네임을 name으로 매핑하고 이메일을 포함합니다. */
 export interface UpdateMyPageRequest {
-  email: string;
+  email: string | null;
   name: string;
   phoneNumber: string;
 }

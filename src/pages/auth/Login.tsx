@@ -10,7 +10,6 @@ let googleIdentityScriptPromise: Promise<void> | null = null;
 const socialProviders = [
   { id: 'google', name: 'Google', logo: '/images/google.png', logoClass: '', buttonClass: 'bg-white text-slate-800 hover:bg-[#E8F0FE] hover:text-[#1A73E8] hover:shadow-md hover:scale-[1.02]' },
   { id: 'naver', name: '네이버', logo: '/images/naver.svg', logoClass: 'brightness-0 invert', buttonClass: 'bg-[#03C75A] text-white hover:bg-[#02b350] hover:shadow-md hover:scale-[1.02]' },
-  { id: 'kakao', name: '카카오', logo: '/images/kakaoicon.svg', logoClass: '', buttonClass: 'bg-[#FEE500] text-[#3B1E1E] hover:bg-[#E5C900] hover:shadow-md hover:scale-[1.02]' },
 ];
 
 /** Google SDK를 한 번만 불러와 팝업 기반 OAuth 요청을 사용할 수 있게 준비합니다. */
@@ -89,7 +88,7 @@ export default function Login() {
     };
   }, []);
 
-  /** Google과 이메일 로그인이 한 번에 하나의 시도만 실행하도록 공용 잠금을 획득합니다. */
+  /** Google·이메일 로그인이 한 번에 하나만 실행되도록 공용 잠금을 획득합니다. */
   const beginLoginAttempt = (method: 'google' | 'email') => {
     if (isSubmittingRef.current) return null;
 
@@ -254,11 +253,15 @@ export default function Login() {
                 key={provider.id}
                 type="button"
                 disabled={isSubmitting || (provider.id === 'google' && !isGoogleReady)}
-                onClick={provider.id === 'google' ? handleGoogleLogin : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
+                onClick={provider.id === 'google'
+                  ? handleGoogleLogin
+                  : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
                 className={`w-full flex items-center justify-center gap-3 py-3 rounded-lg text-sm transition-all duration-200 font-medium disabled:cursor-not-allowed disabled:opacity-60 ${provider.buttonClass}`}
               >
                 <img src={provider.logo} alt="" aria-hidden="true" className={`h-5 w-5 object-contain ${provider.logoClass}`} />
-                {provider.id === 'google' && submittingMethod === 'google' ? 'Google 로그인 중...' : `${provider.name}로 로그인`}
+                {provider.id === 'google' && submittingMethod === 'google'
+                  ? 'Google 로그인 중...'
+                  : `${provider.name}로 로그인`}
               </button>
             ))}
             {googleSetupError && <p className="text-center text-xs text-white">{googleSetupError}</p>}
