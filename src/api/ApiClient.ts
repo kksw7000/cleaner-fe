@@ -20,6 +20,8 @@ const authEndpointsWithoutRefresh = new Set([
   '/api/auth/logout',
   '/api/auth/refresh',
   '/api/auth/oauth/google',
+  '/api/auth/oauth/naver',
+  '/api/auth/oauth/naver/callback',
 ]);
 
 /** Refresh Token 쿠키로 Access Token을 갱신하고 동시 만료 요청은 하나의 요청으로 합칩니다. */

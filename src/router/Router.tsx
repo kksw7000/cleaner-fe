@@ -15,6 +15,7 @@ import Home from '@/pages/Home';
 import MyPage from '@/pages/MyPage';
 import Reservation from '@/pages/Reservation';
 import Login from '@/pages/auth/Login';
+import NaverCallback from '@/pages/auth/NaverCallback';
 import Signup from '@/pages/auth/Signup';
 import Appliance from '@/pages/services/Appliance';
 import CategoryPage from '@/pages/services/CategoryPage';
@@ -127,6 +128,7 @@ export default function Router() {
       <ScrollToTop />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/auth/naver/callback" element={<NaverCallback />} />
         <Route path="/signup" element={<Signup />} />
 
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
