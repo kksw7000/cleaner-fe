@@ -14,6 +14,13 @@ export interface GoogleOAuthConfigResponse {
   clientId: string;
 }
 
+/** 네이버 OAuth 인증 요청을 시작할 공개 Client ID와 콜백 주소입니다. */
+export interface NaverOAuthConfigResponse {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+}
+
 /** 백엔드 회원가입 API가 돌려주는 공개 회원 정보입니다. */
 export interface SignupResponse {
   id: number;

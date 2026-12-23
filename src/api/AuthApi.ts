@@ -1,5 +1,5 @@
 import { apiClient } from "@/api/ApiClient";
-import type { GoogleOAuthConfigResponse, MyPageResponse, SignupResponse, TokenResponse } from "@/api/contracts";
+import type { GoogleOAuthConfigResponse, MyPageResponse, NaverOAuthConfigResponse, SignupResponse, TokenResponse } from "@/api/contracts";
 
 /** 이메일·비밀번호 로그인은 백엔드의 실제 /api/auth/login 계약으로만 호출합니다. */
 export async function login(email: string, password: string): Promise<TokenResponse> {
@@ -13,9 +13,21 @@ export async function getGoogleOAuthConfig(): Promise<GoogleOAuthConfigResponse>
   return data;
 }
 
+/** 네이버 Authorization Code 요청에 필요한 공개 설정만 백엔드에서 조회합니다. */
+export async function getNaverOAuthConfig(): Promise<NaverOAuthConfigResponse> {
+  const { data } = await apiClient.get<NaverOAuthConfigResponse>('/api/auth/oauth/naver/config');
+  return data;
+}
+
 /** Google이 발급한 Access Token을 백엔드 audience 검증 API로 전달합니다. */
-export async function loginWithOAuth(provider: 'google', accessToken: string): Promise<TokenResponse> {
+export async function loginWithOAuth(provider: 'google' | 'naver', accessToken: string): Promise<TokenResponse> {
   const { data } = await apiClient.post<TokenResponse>(`/api/auth/oauth/${provider}`, { accessToken });
+  return data;
+}
+
+/** 네이버 콜백의 Authorization Code와 state를 백엔드에서 토큰 교환과 로그인에 사용합니다. */
+export async function loginWithNaverCallback(code: string, state: string): Promise<TokenResponse> {
+  const { data } = await apiClient.post<TokenResponse>('/api/auth/oauth/naver/callback', { code, state });
   return data;
 }
 
@@ -49,4 +61,9 @@ export async function getCurrentProfile(): Promise<MyPageResponse> {
 /** 현재 로그인 회원의 계정 탈퇴를 요청하고 성공 후 화면에서 세션을 정리할 수 있게 기다립니다. */
 export async function withdrawAccount(): Promise<void> {
   await apiClient.delete('/api/auth/withdraw');
+}
+
+/** 네이버 발급 Access Token을 폐기하고 인증된 네이버 회원 계정을 함께 삭제합니다. */
+export async function disconnectNaverAccount(): Promise<void> {
+  await apiClient.post('/api/auth/naver/disconnect');
 }

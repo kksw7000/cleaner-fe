@@ -46,6 +46,7 @@
   - Google은 `/api/auth/oauth/google`에 `{ "accessToken": "..." }`를 보내며, Spring Security OAuth2 Client 콜백 흐름은 사용하지 않습니다.
   - 로그인·소셜 로그인·갱신은 `{ accessToken, tokenType, accessTokenExpiresIn, email, name, role }`을 반환합니다.
   - Google 로그인은 `GET /api/auth/oauth/google/client-id`에서 공개 Client ID를 받아 Google Identity Services Access Token을 소셜 로그인 API에 전달합니다. 백엔드는 Google tokeninfo의 발급 대상과 userinfo의 인증 이메일을 확인하며, Client Secret은 브라우저에 전달하지 않습니다.
+  - 네이버 로그인은 `GET /api/auth/oauth/naver/config`에서 공개 Client ID와 콜백 URI를 받아 Authorization Code를 요청합니다. 콜백은 프런트엔드에서 저장한 `state`를 먼저 확인한 뒤 `POST /api/auth/oauth/naver/callback`으로 `code`와 `state`를 전송하며, 백엔드가 네이버 토큰과 프로필을 교환합니다.
   - 기존 소셜 계정 중 이메일이 없는 데이터와 호환하기 위해 API의 `email`은 null일 수 있습니다.
   - 소셜 이메일이 기존 회원과 일치하면 자동 연결하지 않고 `409`와 `OAUTH_EMAIL_EXISTS`를 반환합니다. 사용자는 기존 로그인 방식으로 로그인해야 합니다.
 - 마이페이지: `GET/PATCH /api/mypage`, `PATCH /api/mypage/password`

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuthStore } from '@/store/authStore';
-import { getGoogleOAuthConfig, login as loginApi, loginWithOAuth } from '@/api/AuthApi';
+import { getGoogleOAuthConfig, getNaverOAuthConfig, login as loginApi, loginWithOAuth } from '@/api/AuthApi';
 
 const googleIdentityScriptUrl = 'https://accounts.google.com/gsi/client';
 let googleIdentityScriptPromise: Promise<void> | null = null;
@@ -166,6 +166,37 @@ export default function Login() {
     }
   };
 
+  /** 네이버 Authorization Code가 콜백으로 돌아오도록 state를 보관한 뒤 네이버 로그인 화면으로 이동합니다. */
+  const handleNaverLogin = async () => {
+    const attemptId = beginLoginAttempt('email');
+    if (attemptId === null) return;
+    setError('');
+    try {
+      const config = await getNaverOAuthConfig();
+      if (loginAttemptIdRef.current !== attemptId) return;
+      const state = config.state;
+      sessionStorage.setItem('naverOAuthState', state);
+      sessionStorage.setItem('naverOAuthFrom', from);
+
+      const authorizeUrl = new URL('https://nid.naver.com/oauth2.0/authorize');
+      authorizeUrl.searchParams.set('response_type', 'code');
+      authorizeUrl.searchParams.set('client_id', config.clientId);
+      authorizeUrl.searchParams.set('redirect_uri', config.redirectUri);
+      authorizeUrl.searchParams.set('state', state);
+      // 네이버 로그인 화면에 한국어 표시를 요청하지만 실제 언어 선택은 네이버 정책을 따릅니다.
+      authorizeUrl.searchParams.set('locale', 'ko_KR');
+      window.location.assign(authorizeUrl.toString());
+    } catch {
+      if (loginAttemptIdRef.current === attemptId) {
+        setError('네이버 로그인을 준비하지 못했습니다. 서버의 네이버 OAuth 설정을 확인해 주세요.');
+      }
+    } finally {
+      if (loginAttemptIdRef.current === attemptId) {
+        finishLoginAttempt(attemptId);
+      }
+    }
+  };
+
   /** 입력을 검증하고 로그인·프로필 복구를 마친 뒤 목적지로 이동합니다. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,7 +286,9 @@ export default function Login() {
                 disabled={isSubmitting || (provider.id === 'google' && !isGoogleReady)}
                 onClick={provider.id === 'google'
                   ? handleGoogleLogin
-                  : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
+                  : provider.id === 'naver'
+                    ? () => void handleNaverLogin()
+                    : () => setError('해당 소셜 로그인은 아직 연동되지 않았습니다. 이메일 로그인을 이용해 주세요.')}
                 className={`w-full flex items-center justify-center gap-3 py-3 rounded-lg text-sm transition-all duration-200 font-medium disabled:cursor-not-allowed disabled:opacity-60 ${provider.buttonClass}`}
               >
                 <img src={provider.logo} alt="" aria-hidden="true" className={`h-5 w-5 object-contain ${provider.logoClass}`} />

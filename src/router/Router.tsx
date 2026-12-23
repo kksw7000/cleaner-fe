@@ -15,6 +15,7 @@ import Home from '@/pages/Home';
 import MyPage from '@/pages/MyPage';
 import Reservation from '@/pages/Reservation';
 import Login from '@/pages/auth/Login';
+import NaverCallback from '@/pages/auth/NaverCallback';
 import Signup from '@/pages/auth/Signup';
 import Appliance from '@/pages/services/Appliance';
 import CategoryPage from '@/pages/services/CategoryPage';
@@ -105,28 +106,38 @@ function NotFound() {
   );
 }
 
-/** URL을 화면 컴포넌트에 연결하고 앱 전체에 브라우저 라우팅을 제공합니다. */
-export default function Router() {
+/** 초기 세션 복원이 실패해도 네이버 callback은 인증 코드를 처리할 수 있도록 경로별 렌더링을 제어합니다. */
+function SessionRestoreGate({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const isNaverCallback = location.pathname === '/auth/naver/callback';
   const isInitializing = useAuthStore((state) => state.isInitializing);
   const restoreFailed = useAuthStore((state) => state.restoreFailed);
   const restoreSession = useAuthStore((state) => state.restoreSession);
   useEffect(() => {
+    if (isNaverCallback) return;
     void restoreSession();
-  }, [restoreSession]);
+  }, [isNaverCallback, restoreSession]);
 
-  if (isInitializing) {
+  if (!isNaverCallback && isInitializing) {
     return <div role="status" className="flex min-h-screen items-center justify-center text-sm text-slate-500">계정 정보를 불러오는 중입니다.</div>;
   }
-  if (restoreFailed) {
+  if (!isNaverCallback && restoreFailed) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-sm text-slate-600"><p role="alert">계정 정보를 불러오지 못했습니다.</p><button type="button" onClick={() => void restoreSession()} className="rounded bg-[#0B1F3A] px-4 py-2 font-semibold text-white">다시 시도</button></div>;
   }
 
+  return <>{children}</>;
+}
+
+/** URL을 화면 컴포넌트에 연결하고 앱 전체에 브라우저 라우팅을 제공합니다. */
+export default function Router() {
   return (
     <BrowserRouter>
-      <AuthExpiryHandler />
-      <ScrollToTop />
-      <Routes>
+      <SessionRestoreGate>
+        <AuthExpiryHandler />
+        <ScrollToTop />
+        <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/auth/naver/callback" element={<NaverCallback />} />
         <Route path="/signup" element={<Signup />} />
 
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
@@ -161,7 +172,8 @@ export default function Router() {
         <Route path="/board/:id" element={<PublicLayout><BoardDetail /></PublicLayout>} />
         <Route path="/board/new" element={<PublicLayout><BoardWrite /></PublicLayout>} />
         <Route path="*" element={<PublicLayout><NotFound /></PublicLayout>} />
-      </Routes>
+        </Routes>
+      </SessionRestoreGate>
     </BrowserRouter>
   );
 }
