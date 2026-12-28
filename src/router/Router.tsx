@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate,
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import Skeleton from '@/components/Skeleton';
+import ChunkErrorBoundary from '@/components/ChunkErrorBoundary';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStream } from '@/features/notification/useNotificationStream';
 
@@ -138,6 +139,7 @@ export default function Router() {
       <SessionRestoreGate>
         <AuthExpiryHandler />
         <ScrollToTop />
+        <ChunkErrorBoundary>
         <Suspense fallback={<div role="status" aria-label="화면을 불러오는 중입니다" className="flex min-h-[50vh] items-center justify-center"><Skeleton className="h-8 w-48" /></div>}>
         <Routes>
         <Route path="/login" element={<Login />} />
@@ -178,6 +180,7 @@ export default function Router() {
         <Route path="*" element={<PublicLayout><NotFound /></PublicLayout>} />
         </Routes>
         </Suspense>
+        </ChunkErrorBoundary>
       </SessionRestoreGate>
     </BrowserRouter>
   );
