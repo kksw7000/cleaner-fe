@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { categoryLabels, categoryIcons } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getServices } from '@/features/admin/AdminApi';
 import { createReservation } from '@/features/reservation/ReservationApi';
@@ -74,7 +75,7 @@ export default function ServiceDetail() {
     };
   }, [postcodeOpen]);
 
-  if (servicesQuery.isPending) return <p role="status" className="py-16 text-center">서비스를 불러오는 중입니다.</p>;
+  if (servicesQuery.isPending) return <div role="status" aria-label="서비스를 불러오는 중입니다" className="mx-auto max-w-7xl space-y-8 px-4 py-12 sm:px-6"><Skeleton className="h-64 w-full rounded-xl" /><div className="grid gap-8 lg:grid-cols-5"><div className="space-y-4 lg:col-span-3"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-4 w-full" /><Skeleton className="h-40 w-full rounded-xl" /></div><Skeleton className="h-80 w-full rounded-xl lg:col-span-2" /></div></div>;
   if (servicesQuery.isError) return <p role="alert" className="py-16 text-center text-red-600">서비스 정보를 불러오지 못했습니다.</p>;
   if (!service) {
     return (
@@ -191,7 +192,7 @@ export default function ServiceDetail() {
               <div className="grid grid-cols-3 gap-2 mb-4">
                 {photos.slice(0, 6).map((photo, index) => (
                   <div key={photo} className="aspect-square overflow-hidden rounded bg-slate-100">
-                    <img src={photo} alt={`${service.name} 작업 사진 ${index + 1}`} className="w-full h-full object-cover" />
+                    <img src={photo} alt={`${service.name} 작업 사진 ${index + 1}`} loading="lazy" className="w-full h-full object-cover" />
                   </div>
                 ))}
               </div>
@@ -281,7 +282,7 @@ export default function ServiceDetail() {
                       <h2 id="detail-postcode-dialog-title" className="text-sm font-bold text-[#0B1F3A]">주소 검색</h2>
                       <button type="button" onClick={() => setPostcodeOpen(false)} aria-label="주소 검색 닫기" className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100">닫기</button>
                     </div>
-                    {postcodeLoading && <p role="status" className="px-4 py-3 text-sm text-slate-500">주소 검색을 불러오는 중입니다.</p>}
+                    {postcodeLoading && <div role="status" aria-label="주소 검색을 불러오는 중입니다" className="px-4 py-3"><Skeleton className="h-4 w-2/3" /></div>}
                     {postcodeError ? <p role="alert" className="p-5 text-sm text-red-600">{postcodeError}</p> : <div ref={postcodeContainerRef} className="h-[480px] w-full" />}
                   </div>
                 </div>}

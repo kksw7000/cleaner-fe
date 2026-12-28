@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { categoryLabels } from '@/data/serviceCatalog';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 import { deleteAdminReservation, getAdminReservation, type ReservationStatus, updateReservationStatus } from '@/features/admin/AdminApi';
+import Skeleton from '@/components/Skeleton';
 
 const statusLabels: Record<ReservationStatus, string> = {
   PENDING: '예약 대기(과거)',
@@ -65,7 +66,7 @@ export default function AdminReservationDetail() {
         {reservation && <span className="inline-flex rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">{statusLabels[reservation.status]}</span>}
       </div>
 
-      {query.isPending && <p role="status" className="rounded-xl border border-slate-200 bg-white py-16 text-center text-sm text-slate-500">예약 상세 정보를 불러오는 중입니다.</p>}
+      {query.isPending && <div role="status" aria-label="예약 상세 정보를 불러오는 중입니다" className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /><Skeleton className="h-24 w-full" /></div>}
       {query.isError && <section className="rounded-xl border border-red-100 bg-white px-6 py-12 text-center"><p role="alert" className="text-sm text-red-600">예약 상세 정보를 불러오지 못했습니다. 예약이 삭제되었거나 조회 권한이 없을 수 있습니다.</p><Link to="/admin/reservations" className="mt-5 inline-flex rounded-lg bg-[#0B1F3A] px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">예약 목록으로</Link></section>}
 
       {reservation && <>

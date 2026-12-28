@@ -6,6 +6,7 @@ import { createReservation, getMonthlyAvailability } from '@/features/reservatio
 import { toReservationCreateRequest } from '@/features/reservation/ReservationRequest';
 import { embedDaumPostcode } from '@/features/reservation/DaumPostcode';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 import type { ReservationTimeSlot } from '@/features/reservation/ReservationApi';
 import type { ServiceCategory } from '@/data/serviceCatalog';
 import axios from 'axios';
@@ -262,7 +263,7 @@ export default function Reservation() {
         </fieldset>
         <div className="relative"><label htmlFor="reservation-date" className="mb-1.5 block text-xs font-semibold text-slate-500">희망 날짜</label><input id="reservation-date" ref={dateInputRef} type="text" aria-required="true" readOnly aria-haspopup="dialog" aria-expanded={calendarOpen} placeholder="날짜를 선택하세요" value={selectedDateLabel} onClick={() => setCalendarOpen(!calendarOpen)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCalendarOpen(!calendarOpen); } }} className="w-full cursor-pointer rounded border border-slate-200 px-4 py-3 text-sm" />
           {calendarOpen && <div role="dialog" aria-label="날짜 선택" className="absolute left-0 top-full z-20 mt-2 w-full min-w-[280px] rounded-lg border border-slate-200 bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between"><button type="button" aria-label="이전 달" onClick={() => moveMonth(-1)} className="rounded px-3 py-1 text-slate-600 hover:bg-slate-100">‹</button><span className="font-semibold text-[#0B1F3A]">{new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' }).format(calendarMonth)}</span><button type="button" aria-label="다음 달" onClick={() => moveMonth(1)} className="rounded px-3 py-1 text-slate-600 hover:bg-slate-100">›</button></div>
-            {isLoggedIn && availabilityQuery.isPending && <p role="status" className="mb-2 text-center text-xs text-slate-500">예약 가능 날짜를 확인하는 중입니다.</p>}{isLoggedIn && availabilityQuery.isError && <p role="alert" className="mb-2 text-center text-xs text-red-600">날짜 정보를 불러오지 못했습니다.</p>}{!isLoggedIn && <p className="mb-2 text-center text-xs text-slate-500">로그인 후 예약 가능 날짜를 확인할 수 있습니다.</p>}
+            {isLoggedIn && availabilityQuery.isPending && <div role="status" aria-label="예약 가능 날짜를 확인하는 중입니다" className="grid grid-cols-7 gap-2">{Array.from({ length: 35 }, (_, index) => <Skeleton key={index} className="h-8 w-full" />)}</div>}{isLoggedIn && availabilityQuery.isError && <p role="alert" className="mb-2 text-center text-xs text-red-600">날짜 정보를 불러오지 못했습니다.</p>}{!isLoggedIn && <p className="mb-2 text-center text-xs text-slate-500">로그인 후 예약 가능 날짜를 확인할 수 있습니다.</p>}
             {isLoggedIn && availabilityQuery.isSuccess && !hasSelectableDate && <p className="mb-2 text-center text-xs text-amber-700">이 달에는 예약 가능한 날짜가 없습니다</p>}
             <div className="grid grid-cols-7 text-center text-xs text-slate-500">{['일','월','화','수','목','금','토'].map((day) => <span key={day} className="py-2">{day}</span>)}</div><div className="grid grid-cols-7 gap-y-1 text-center">{calendarDays.map((day) => { const dateValue = formatDateValue(day); const isAvailable = availability.get(dateValue)?.available === true; const canSelect = canSelectDate(day); const isSelected = dateValue === form.date; return <button key={dateValue} type="button" disabled={!canSelect} aria-pressed={isSelected} aria-label={`${dateValue}${isAvailable ? ' 예약 가능' : ' 예약 불가'}`} onClick={() => { const now = new Date(); const slot = availability.get(dateValue)?.slots?.find((item) => item.time.slice(0, 5) === form.time); const timeIsValid = slot?.available && !(dateValue === getKoreaTodayValue(now) && form.time <= getKoreaTimeValue(now)); setForm({ ...form, date: dateValue, time: timeIsValid ? form.time : "" }); setTimeSelectionError(false); setCalendarOpen(false); dateInputRef.current?.focus(); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm ${isSelected ? 'bg-[#0B1F3A] text-white' : canSelect ? 'text-slate-700 hover:bg-slate-100' : 'cursor-default text-slate-300'}`}>{day.getDate()}</button>; })}</div>
           </div>}
@@ -312,7 +313,7 @@ export default function Reservation() {
           <h2 id="postcode-dialog-title" className="text-sm font-bold text-[#0B1F3A]">주소 검색</h2>
           <button type="button" onClick={() => setPostcodeOpen(false)} aria-label="주소 검색 닫기" className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100">닫기</button>
         </div>
-        {postcodeLoading && <p role="status" className="px-4 py-3 text-sm text-slate-500">주소 검색을 불러오는 중입니다.</p>}
+        {postcodeLoading && <div role="status" aria-label="주소 검색을 불러오는 중입니다" className="px-4 py-3"><Skeleton className="h-4 w-2/3" /></div>}
         {postcodeError ? <p role="alert" className="p-5 text-sm text-red-600">{postcodeError}</p> : <div ref={postcodeContainerRef} className="h-[480px] w-full" />}
       </div>
     </div>}

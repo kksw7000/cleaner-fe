@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteAdminBoard, formatBoardDate, getAdminBoards, updateAdminNotice } from '@/features/board/BoardApi';
+import Skeleton from '@/components/Skeleton';
 
 /** 관리자 게시글 목록을 조회하고 실제 게시글 삭제 API를 실행합니다. */
 export default function AdminPosts() {
@@ -31,7 +32,7 @@ export default function AdminPosts() {
         <input id="admin-board-search" type="search" placeholder="게시글 제목 검색" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} className="w-full border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
         <button className="shrink-0 whitespace-nowrap rounded-lg bg-[#0B1F3A] px-4 py-2 text-sm font-semibold text-white">검색</button>
       </form>
-      {boardsQuery.isPending && <p role="status" className="py-12 text-center text-slate-500">게시글을 불러오는 중입니다.</p>}
+      {boardsQuery.isPending && <div role="status" aria-label="게시글을 불러오는 중입니다" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">{Array.from({ length: 5 }, (_, index) => <div key={index} className="flex gap-4 border-b border-slate-100 py-3"><Skeleton className="h-4 w-8" /><Skeleton className="h-4 flex-1" /><Skeleton className="h-4 w-20" /></div>)}</div>}
       {boardsQuery.isError && <p role="alert" className="py-12 text-center text-red-600">게시글을 불러오지 못했습니다.</p>}
       {boards && <>
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">

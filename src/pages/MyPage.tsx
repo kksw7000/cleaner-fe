@@ -7,6 +7,7 @@ import { changeMyPassword, getMyPage, updateMyPage } from '@/features/mypage/MyP
 import { isNewPasswordValid } from '@/features/mypage/passwordValidation';
 import { cancelMyReservation, getMyReservations, type MemberReservation } from '@/features/reservation/ReservationApi';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
 
 type Tab = 'profile' | 'reservations';
@@ -156,7 +157,7 @@ export default function MyPage() {
       {tab === 'profile' && <>
         <section className="rounded-xl border border-slate-200 bg-white p-6">
           <div className="mb-6 flex items-center justify-between"><h2 className="font-black text-[#0B1F3A]">개인정보</h2>{profile && !editing && <button onClick={beginEditing} className="text-sm font-semibold text-[#0B1F3A] hover:underline">수정</button>}</div>
-          {profileQuery.isPending && <p role="status" className="py-8 text-center text-sm text-slate-500">회원 정보를 불러오는 중입니다.</p>}
+          {profileQuery.isPending && <div role="status" aria-label="회원 정보를 불러오는 중입니다" className="grid gap-4 py-2 sm:grid-cols-2"><Skeleton className="h-16 w-full rounded-lg" /><Skeleton className="h-16 w-full rounded-lg" /><Skeleton className="h-16 w-full rounded-lg" /><Skeleton className="h-16 w-full rounded-lg" /></div>}
           {profileQuery.isError && <div className="py-8 text-center"><p role="alert" className="mb-3 text-sm text-red-600">회원 정보를 불러오지 못했습니다.</p><button onClick={() => void profileQuery.refetch()} className="text-sm font-medium text-[#0B1F3A] underline">다시 시도</button></div>}
           {profile && (editing ? <form onSubmit={handleProfileSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div><label className="mb-1 block text-xs text-slate-400">이메일</label><p className="text-sm text-slate-700">{profile.email ?? '미등록'}</p><p className="mt-1 text-xs text-slate-400">이메일은 기존 값으로 유지됩니다.</p></div>
@@ -182,7 +183,7 @@ export default function MyPage() {
 
       {tab === 'reservations' && <section>
         <div className="mb-5 flex flex-wrap gap-2">{(['ALL','APPROVED','REJECTED','COMPLETED','CANCELLED'] as const).map((status) => <button key={status} onClick={() => setFilterStatus(status)} className={`rounded px-3 py-1.5 text-xs font-medium ${filterStatus === status ? 'bg-[#0B1F3A] text-white' : 'border border-slate-200 text-slate-600 hover:border-[#0B1F3A]'}`}>{status === 'ALL' ? '전체' : statusLabels[status]}</button>)}</div>
-        {reservationsQuery.isPending && <p role="status" className="py-12 text-center text-sm text-slate-500">예약 내역을 불러오는 중입니다.</p>}
+        {reservationsQuery.isPending && <div role="status" aria-label="예약 내역을 불러오는 중입니다" className="space-y-3">{Array.from({ length: 3 }, (_, index) => <div key={index} className="space-y-3 rounded-xl border border-slate-200 bg-white p-5"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-3 w-2/3" /><Skeleton className="h-3 w-1/2" /></div>)}</div>}
         {reservationsQuery.isError && <div className="py-12 text-center"><p role="alert" className="mb-3 text-sm text-red-600">예약 내역을 불러오지 못했습니다.</p><button onClick={() => void reservationsQuery.refetch()} className="text-sm font-medium text-[#0B1F3A] underline">다시 시도</button></div>}
         {reservationsQuery.isSuccess && <div className="space-y-3">
           {filteredReservations.map((reservation) => {
