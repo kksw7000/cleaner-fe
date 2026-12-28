@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { createComment, deleteBoard, deleteComment, formatBoardDate, getBoard, updateBoard, updateComment, type BoardComment } from '@/features/board/BoardApi';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 
 /** 게시글과 댓글을 조회하고 백엔드 권한 규칙에 맞춰 변경합니다. */
 export default function BoardDetail() {
@@ -30,7 +31,7 @@ export default function BoardDetail() {
   const post = boardQuery.data;
 
   if (!isValidBoardId) return <div className="min-h-[50vh] flex flex-col items-center justify-center"><p role="alert" className="mb-4 text-slate-500">게시글을 불러오지 못했거나 존재하지 않습니다.</p><Link to="/board" className="text-teal-600 hover:underline">게시판으로 돌아가기</Link></div>;
-  if (boardQuery.isPending) return <div role="status" className="min-h-[50vh] flex items-center justify-center text-slate-500">게시글을 불러오는 중입니다.</div>;
+  if (boardQuery.isPending) return <div role="status" aria-label="게시글을 불러오는 중입니다" className="mx-auto max-w-4xl space-y-4 px-4 py-10"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-3 w-1/3" /><div className="space-y-3 border-t border-slate-100 pt-6"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></div></div>;
   if (boardQuery.isError || !post) return <div className="min-h-[50vh] flex flex-col items-center justify-center"><p role="alert" className="mb-4 text-slate-500">게시글을 불러오지 못했거나 존재하지 않습니다.</p><Link to="/board" className="text-teal-600 hover:underline">게시판으로 돌아가기</Link></div>;
 
   const isAuthor = user?.id === post.authorId;

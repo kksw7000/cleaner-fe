@@ -1,38 +1,42 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
+import Skeleton from '@/components/Skeleton';
+import ChunkErrorBoundary from '@/components/ChunkErrorBoundary';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStream } from '@/features/notification/useNotificationStream';
-import AdminDashboard from '@/pages/admin/AdminDashboard';
-import AdminLayout from '@/pages/admin/AdminLayout';
-import AdminMembers from '@/pages/admin/AdminMembers';
-import AdminPosts from '@/pages/admin/AdminPosts';
-import AdminReservations from '@/pages/admin/AdminReservations';
-import AdminReservationDetail from '@/pages/admin/AdminReservationDetail';
-import AdminServices from '@/pages/admin/AdminServices';
-import Home from '@/pages/Home';
-import MyPage from '@/pages/MyPage';
-import Reservation from '@/pages/Reservation';
-import Login from '@/pages/auth/Login';
-import NaverCallback from '@/pages/auth/NaverCallback';
-import Signup from '@/pages/auth/Signup';
-import Appliance from '@/pages/services/Appliance';
-import CategoryPage from '@/pages/services/CategoryPage';
-import Commercial from '@/pages/services/Commercial';
-import Construction from '@/pages/services/Construction';
-import EstateCleaning from '@/pages/services/EstateCleaning';
-import Mattress from '@/pages/services/Mattress';
-import MoveIn from '@/pages/services/MoveIn';
-import RegularCleaning from '@/pages/services/RegularCleaning';
-import ServiceDetail from '@/pages/services/ServiceDetail';
-import Services from '@/pages/services/Services';
-import Fabric from '@/pages/services/Fabric';
-import WaxCoating from '@/pages/services/WaxCoating';
-import BoardDetail from '@/pages/board/BoardDetail';
-import BoardList from '@/pages/board/BoardList';
-import BoardWrite from '@/pages/board/BoardWrite';
-import Notifications from '@/pages/Notifications';
+
+// 화면 코드는 해당 URL을 방문할 때 불러 초기 진입에 필요한 JavaScript 양을 줄입니다.
+const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
+const AdminMembers = lazy(() => import('@/pages/admin/AdminMembers'));
+const AdminPosts = lazy(() => import('@/pages/admin/AdminPosts'));
+const AdminReservations = lazy(() => import('@/pages/admin/AdminReservations'));
+const AdminReservationDetail = lazy(() => import('@/pages/admin/AdminReservationDetail'));
+const AdminServices = lazy(() => import('@/pages/admin/AdminServices'));
+const Home = lazy(() => import('@/pages/Home'));
+const MyPage = lazy(() => import('@/pages/MyPage'));
+const Reservation = lazy(() => import('@/pages/Reservation'));
+const Login = lazy(() => import('@/pages/auth/Login'));
+const NaverCallback = lazy(() => import('@/pages/auth/NaverCallback'));
+const Signup = lazy(() => import('@/pages/auth/Signup'));
+const Appliance = lazy(() => import('@/pages/services/Appliance'));
+const CategoryPage = lazy(() => import('@/pages/services/CategoryPage'));
+const Commercial = lazy(() => import('@/pages/services/Commercial'));
+const Construction = lazy(() => import('@/pages/services/Construction'));
+const EstateCleaning = lazy(() => import('@/pages/services/EstateCleaning'));
+const Mattress = lazy(() => import('@/pages/services/Mattress'));
+const MoveIn = lazy(() => import('@/pages/services/MoveIn'));
+const RegularCleaning = lazy(() => import('@/pages/services/RegularCleaning'));
+const ServiceDetail = lazy(() => import('@/pages/services/ServiceDetail'));
+const Services = lazy(() => import('@/pages/services/Services'));
+const Fabric = lazy(() => import('@/pages/services/Fabric'));
+const WaxCoating = lazy(() => import('@/pages/services/WaxCoating'));
+const BoardDetail = lazy(() => import('@/pages/board/BoardDetail'));
+const BoardList = lazy(() => import('@/pages/board/BoardList'));
+const BoardWrite = lazy(() => import('@/pages/board/BoardWrite'));
+const Notifications = lazy(() => import('@/pages/Notifications'));
 
 /** 공통 헤더와 푸터가 필요한 페이지에만 공개 레이아웃을 적용합니다. */
 function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -119,7 +123,7 @@ function SessionRestoreGate({ children }: { children: React.ReactNode }) {
   }, [isNaverCallback, restoreSession]);
 
   if (!isNaverCallback && isInitializing) {
-    return <div role="status" className="flex min-h-screen items-center justify-center text-sm text-slate-500">계정 정보를 불러오는 중입니다.</div>;
+    return <div role="status" aria-label="계정 정보를 불러오는 중입니다" className="flex min-h-screen items-center justify-center"><Skeleton className="h-8 w-48" /></div>;
   }
   if (!isNaverCallback && restoreFailed) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-sm text-slate-600"><p role="alert">계정 정보를 불러오지 못했습니다.</p><button type="button" onClick={() => void restoreSession()} className="rounded bg-[#0B1F3A] px-4 py-2 font-semibold text-white">다시 시도</button></div>;
@@ -135,6 +139,8 @@ export default function Router() {
       <SessionRestoreGate>
         <AuthExpiryHandler />
         <ScrollToTop />
+        <ChunkErrorBoundary>
+        <Suspense fallback={<div role="status" aria-label="화면을 불러오는 중입니다" className="flex min-h-[50vh] items-center justify-center"><Skeleton className="h-8 w-48" /></div>}>
         <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/auth/naver/callback" element={<NaverCallback />} />
@@ -173,6 +179,8 @@ export default function Router() {
         <Route path="/board/new" element={<PublicLayout><BoardWrite /></PublicLayout>} />
         <Route path="*" element={<PublicLayout><NotFound /></PublicLayout>} />
         </Routes>
+        </Suspense>
+        </ChunkErrorBoundary>
       </SessionRestoreGate>
     </BrowserRouter>
   );

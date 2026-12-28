@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatBoardDate, getBoards } from '@/features/board/BoardApi';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 
 /** 백엔드 게시글 목록을 검색하고 페이지 단위로 보여줍니다. */
 export default function BoardList() {
@@ -38,7 +39,7 @@ export default function BoardList() {
           <button type="submit" className="shrink-0 rounded bg-[#0B1F3A] px-5 text-sm font-semibold text-white">검색</button>
         </form>
 
-        {boardsQuery.isPending && <p role="status" className="py-16 text-center text-slate-500">게시글을 불러오는 중입니다.</p>}
+        {boardsQuery.isPending && <div role="status" aria-label="게시글을 불러오는 중입니다" className="divide-y divide-slate-100">{Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-3 py-5"><Skeleton className="h-4 w-3/4" /><div className="flex gap-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-12" /></div></div>)}</div>}
         {boardsQuery.isError && <div role="alert" className="py-16 text-center text-red-600">게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>}
         {boards && <>
           <div className="divide-y divide-slate-100">

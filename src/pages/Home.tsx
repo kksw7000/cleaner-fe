@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatBoardDate, getBoards } from '@/features/board/BoardApi';
 import { useAuthStore } from '@/store/authStore';
 import { categoryPhotos } from '@/data/photoData';
+import Skeleton from '@/components/Skeleton';
 
 // 카테고리에 등록된 실제 파일만 두 행으로 나누어 홈 사진띠에도 표시합니다.
 const onsitePhotos = Object.values(categoryPhotos).flat();
@@ -40,6 +41,7 @@ function OnSiteStrip() {
               <img
                 src={id}
                 alt=""
+                loading="lazy"
                 draggable={false}
                 className="w-full h-full object-cover opacity-90"
               />
@@ -60,6 +62,7 @@ function OnSiteStrip() {
               <img
                 src={id}
                 alt=""
+                loading="lazy"
                 draggable={false}
                 className="w-full h-full object-cover opacity-90"
               />
@@ -151,7 +154,7 @@ export default function Landing() {
             </div>
             <Link to="/board" className="text-sm text-slate-400 hover:text-white transition-colors hidden sm:block">게시판 전체 보기 →</Link>
           </div>
-          {boardsQuery.isPending && <p role="status" className="text-center text-sm text-slate-400">게시글을 불러오는 중입니다.</p>}
+          {boardsQuery.isPending && <div role="status" aria-label="게시글을 불러오는 중입니다" className="space-y-3 py-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /><Skeleton className="h-4 w-2/3" /></div>}
           {boardsQuery.isError && <p role="alert" className="text-center text-sm text-red-300">게시글을 불러오지 못했습니다.</p>}
           {boardsQuery.isSuccess && previewPosts.length === 0 && <p className="text-center text-sm text-slate-400">게시글이 없습니다.</p>}
           {boardsQuery.isSuccess && previewPosts.length > 0 && (

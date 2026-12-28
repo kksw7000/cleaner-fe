@@ -11,6 +11,7 @@ import {
 import { getNotificationDestination } from '@/features/notification/notificationNavigation';
 import type { NotificationType } from '@/features/notification/types';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 
 const notificationLabels: Record<NotificationType, string> = {
   RESERVATION_RECEIVED: '예약 접수',
@@ -98,9 +99,7 @@ export default function Notifications() {
         ) : null}
 
         {notificationsQuery.isPending ? (
-          <p role="status" className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-            알림을 불러오는 중입니다.
-          </p>
+          <div role="status" aria-label="알림을 불러오는 중입니다" className="space-y-3">{Array.from({ length: 4 }, (_, index) => <div key={index} className="space-y-3 rounded-xl border border-slate-200 bg-white p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-4 w-full" /><Skeleton className="h-3 w-32" /></div>)}</div>
         ) : notificationsQuery.isError ? (
           <div role="alert" className="rounded-xl border border-red-200 bg-white p-8 text-center text-red-700">
             알림을 불러오지 못했습니다. 다시 시도해 주세요.

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
+import Skeleton from '@/components/Skeleton';
 import { categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import {
   getNotificationHome,
@@ -165,7 +166,7 @@ export default function Header() {
                       </button>
                     </div>
                     {notificationHomeQuery.isPending ? (
-                      <p role="status" className="px-4 py-6 text-center text-sm text-slate-500">알림을 불러오는 중입니다.</p>
+                      <div role="status" aria-label="알림을 불러오는 중입니다" className="space-y-3 px-4 py-6"><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-4/5" /><Skeleton className="h-2 w-1/3" /></div>
                     ) : notificationHomeQuery.isError ? (
                       <p role="alert" className="px-4 py-6 text-center text-sm text-red-600">알림을 불러오지 못했습니다.</p>
                     ) : notificationHomeQuery.data.notifications.length ? (

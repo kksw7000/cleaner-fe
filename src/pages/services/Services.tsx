@@ -32,7 +32,7 @@ export default function Services() {
       {/* Categories grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {categories.map((cat) => {
+          {categories.map((cat, index) => {
             const heroImage = categoryPhotos[cat][0];
             return (
               <Link
@@ -43,6 +43,7 @@ export default function Services() {
                 {heroImage && <img
                   src={heroImage}
                   alt={categoryLabels[cat]}
+                  loading={index < 3 ? 'eager' : 'lazy'}
                   className="absolute inset-0 w-full h-full object-cover opacity-50"
                 />}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A] via-[#0B1F3A]/20 to-transparent" />

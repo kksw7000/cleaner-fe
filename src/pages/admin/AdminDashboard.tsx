@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getAdminDashboard, type AdminDashboardBucket, type DashboardPeriod } from '@/features/admin/AdminApi';
 import { adminDashboardQueryKeys } from '@/features/admin/AdminDashboardQueryKeys';
+import Skeleton from '@/components/Skeleton';
 
 const periodOptions: { value: DashboardPeriod; label: string }[] = [
   { value: 'WEEK', label: '최근 1주' },
@@ -37,7 +38,7 @@ export default function AdminDashboard() {
     <h1 className="mb-6 text-2xl font-bold text-slate-900">대시보드</h1>
     <section aria-labelledby="admin-cumulative-title" className="mb-8">
       <div className="mb-4 flex items-center justify-between"><h2 id="admin-cumulative-title" className="text-sm font-bold text-slate-800">누적 현황</h2>{summary && <span className="text-xs text-slate-500">전체 기간</span>}</div>
-      {summaryQuery.isPending && <p role="status" className="py-8 text-center text-sm text-slate-500">누적 현황을 불러오는 중입니다.</p>}
+      {summaryQuery.isPending && <div role="status" aria-label="누적 현황을 불러오는 중입니다" className="space-y-4"><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="rounded-xl border border-slate-200 bg-white p-5"><Skeleton className="h-4 w-16" /><Skeleton className="mt-3 h-8 w-24" /></div>)}</div><Skeleton className="h-28 w-full rounded-xl" /></div>}
       {summaryQuery.isError && <p role="alert" className="py-8 text-center text-sm text-red-600">누적 현황을 불러오지 못했습니다.</p>}
       {summary && <><div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{cards.map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value.toLocaleString()}</p></div>)}</div>
         <div className="rounded-xl border border-slate-200 bg-white p-6"><h3 className="mb-3 text-sm font-bold">전체 예약 상태</h3><div className="grid grid-cols-2 gap-x-8 sm:grid-cols-3 lg:grid-cols-6">{normalizeReservationStatuses(summary.reservationsByStatus).map(([status, count]) => <div key={status} className="flex justify-between gap-3 border-b py-2 text-sm"><span className="text-slate-600">{statusLabels[status] ?? status}</span><strong>{count.toLocaleString()}</strong></div>)}</div>{summary.reservations === 0 && <p className="mt-3 text-sm text-slate-500">예약 데이터가 없습니다.</p>}</div></>}
@@ -45,7 +46,7 @@ export default function AdminDashboard() {
 
     <section aria-labelledby="admin-period-title" className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><h2 id="admin-period-title" className="text-lg font-bold text-slate-900">기간별 통계</h2><p className="mt-1 text-xs text-slate-500">회원·게시글·예약 생성 시각 기준 · 시간대 Asia/Seoul</p></div><label className="text-xs font-medium text-slate-600">통계 기간<select value={period} onChange={(event) => setPeriod(event.target.value as DashboardPeriod)} className="mt-1 block min-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">{periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></div>
-      {periodQuery.isPending && <p role="status" className="py-12 text-center text-sm text-slate-500">기간별 통계를 불러오는 중입니다.</p>}
+      {periodQuery.isPending && <div role="status" aria-label="기간별 통계를 불러오는 중입니다" className="space-y-4"><div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-20 w-full rounded-lg" />)}</div>{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-56 w-full rounded-lg" />)}</div>}
       {periodQuery.isError && <p role="alert" className="py-12 text-center text-sm text-red-600">기간별 통계를 불러오지 못했습니다. 다시 시도해 주세요.</p>}
       {statistics && <><p className="mb-4 text-xs text-slate-500">{statistics.periodLabel}: {statistics.startInclusive.slice(0, 10)}부터 {statistics.endExclusive.slice(0, 10)} 직전까지 생성된 데이터</p>
         {statistics.membersWithoutCreatedAt > 0 && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">기존 회원 {statistics.membersWithoutCreatedAt.toLocaleString()}명은 가입 시각 이력이 없어 기간별 신규 회원 통계에서 제외됩니다.</p>}
