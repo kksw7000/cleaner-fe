@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { categoryLabels, categoryIcons } from '@/data/serviceCatalog';
+import { categoryLabels } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 import { useAuthStore } from '@/store/authStore';
 import Skeleton from '@/components/Skeleton';
@@ -168,10 +168,7 @@ export default function ServiceDetail() {
             <span>/</span>
             <span className="text-white">{service.name}</span>
           </nav>
-          <div className="flex items-center gap-2 mb-1">
-            <span>{categoryIcons[service.category]}</span>
-            <span className="text-xs text-slate-400 uppercase tracking-wider">{categoryLabels[service.category]}</span>
-          </div>
+          <p className="mb-1 text-xs uppercase tracking-wider text-slate-400">{categoryLabels[service.category]}</p>
           <h1 className="text-2xl md:text-3xl font-black" style={{ fontFamily: 'Outfit' }}>{service.name}</h1>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { categoryLabels, categoryIcons, type ServiceCategory } from '@/data/serviceCatalog';
+import { categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 
 const categories = Object.keys(categoryLabels) as ServiceCategory[];
@@ -39,9 +39,6 @@ export default function Services() {
                 />}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A] via-[#0B1F3A]/20 to-transparent" />
                 <div className="relative p-6">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">{categoryIcons[cat]}</span>
-                  </div>
                   <h3 className="text-xl font-bold text-white" style={{ fontFamily: 'Outfit' }}>{categoryLabels[cat]}</h3>
                   <p className="text-slate-300 text-sm mt-1 line-clamp-2">{categoryDescriptions[cat]}</p>
                   <div className="mt-3 text-xs text-white/60 flex items-center gap-1">
