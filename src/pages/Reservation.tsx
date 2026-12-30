@@ -218,7 +218,6 @@ export default function Reservation() {
   }
 
   return <div className="bg-white">
-    <div className="flex min-h-[340px] items-center bg-brand text-white"><div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6"><p className="mb-3 text-xs font-semibold tracking-[0.2em] text-slate-400">서비스 신청</p><h1 className="text-4xl font-black md:text-5xl">청소 서비스 예약</h1><p className="mt-3 max-w-lg text-sm text-slate-300">예약 가능 날짜를 확인해 신청해 주세요.</p></div></div>
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
       {!isLoggedIn && <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">예약 신청을 위해 <Link to="/login" state={{ from: '/reservation' }} className="font-semibold underline">로그인</Link>해 주세요. 날짜 가용성은 로그인 후 확인할 수 있습니다.</div>}
       <form noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2">

@@ -20,15 +20,6 @@ const categoryDescriptions: Record<ServiceCategory, string> = {
 export default function Services() {
   return (
     <div className="bg-white">
-      {/* Page header */}
-      <div className="bg-[#0B1F3A] text-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <p className="text-xs font-semibold tracking-[0.2em] text-slate-400 mb-3">전문 청소 서비스</p>
-          <h1 className="text-4xl md:text-5xl font-black">청소 서비스</h1>
-          <p className="text-slate-300 mt-3 max-w-xl">카테고리를 선택해 작업 사진과 서비스 내용, 요금을 확인해 보세요.</p>
-        </div>
-      </div>
-
       {/* Categories grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

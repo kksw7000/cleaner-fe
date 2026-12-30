@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
-import Skeleton from '@/components/Skeleton';
 import ChunkErrorBoundary from '@/components/ChunkErrorBoundary';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStream } from '@/features/notification/useNotificationStream';
@@ -41,11 +40,60 @@ const Notifications = lazy(() => import('@/pages/Notifications'));
 /** 공통 헤더와 푸터가 필요한 페이지에만 공개 레이아웃을 적용합니다. */
 function PublicLayout({ children }: { children: React.ReactNode }) {
   useNotificationStream();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { isLoggedIn } = useAuthStore();
+
+  // 라우트 본문 청크가 늦게 내려와도 상단 컨테이너는 즉시 고정 표시합니다.
+  const pageHero = pathname === '/services'
+    ? {
+        eyebrow: '전문 청소 서비스',
+        title: '청소 서비스',
+        description: '카테고리를 선택해 작업 사진과 서비스 내용, 요금을 확인해 보세요.',
+      }
+    : pathname === '/board'
+      ? {
+          eyebrow: '커뮤니티',
+          title: '게시판',
+          description: '',
+        }
+      : pathname === '/reservation'
+        ? {
+            eyebrow: '서비스 신청',
+            title: '청소 서비스 예약',
+            description: '예약 가능 날짜를 확인해 신청해 주세요.',
+          }
+        : null;
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1">{children}</main>
+      {/* 헤더와 푸터는 본문 번들보다 먼저 렌더링하고 본문 지연 로딩만 내부 경계에서 처리합니다. */}
+      <main className="flex-1">
+        {pageHero && (
+          <div className="flex min-h-[340px] items-center bg-brand text-white">
+            <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6 md:flex-row">
+              <div>
+                <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-slate-400">{pageHero.eyebrow}</p>
+                <h1 className="text-4xl font-black md:text-5xl">{pageHero.title}</h1>
+                {pageHero.description && <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">{pageHero.description}</p>}
+              </div>
+              {pathname === '/board' && (
+                <button
+                  type="button"
+                  onClick={() => isLoggedIn
+                    ? navigate('/board/new')
+                    : navigate('/login', { state: { from: '/board/new' } })}
+                  className="mt-6 rounded bg-white px-5 py-2 text-sm font-bold text-[#0B1F3A] transition-colors hover:bg-slate-100 md:absolute md:right-6 md:mt-0"
+                >
+                  + 새 글 작성
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        <Suspense fallback={null}>{children}</Suspense>
+      </main>
       <Footer />
     </div>
   );
@@ -114,7 +162,6 @@ function NotFound() {
 function SessionRestoreGate({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const isNaverCallback = location.pathname === '/auth/naver/callback';
-  const isInitializing = useAuthStore((state) => state.isInitializing);
   const restoreFailed = useAuthStore((state) => state.restoreFailed);
   const restoreSession = useAuthStore((state) => state.restoreSession);
   useEffect(() => {
@@ -122,9 +169,7 @@ function SessionRestoreGate({ children }: { children: React.ReactNode }) {
     void restoreSession();
   }, [isNaverCallback, restoreSession]);
 
-  if (!isNaverCallback && isInitializing) {
-    return <div role="status" aria-label="계정 정보를 불러오는 중입니다" className="flex min-h-screen items-center justify-center"><Skeleton className="h-8 w-48" /></div>;
-  }
+  // 세션 복원 중에도 스켈레톤을 별도 전체 화면으로 띄우지 않고 기존 화면을 그대로 렌더링합니다.
   if (!isNaverCallback && restoreFailed) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-sm text-slate-600"><p role="alert">계정 정보를 불러오지 못했습니다.</p><button type="button" onClick={() => void restoreSession()} className="rounded bg-[#0B1F3A] px-4 py-2 font-semibold text-white">다시 시도</button></div>;
   }
@@ -140,7 +185,7 @@ export default function Router() {
         <AuthExpiryHandler />
         <ScrollToTop />
         <ChunkErrorBoundary>
-        <Suspense fallback={<div role="status" aria-label="화면을 불러오는 중입니다" className="flex min-h-[50vh] items-center justify-center"><Skeleton className="h-8 w-48" /></div>}>
+        <Suspense fallback={null}>
         <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/auth/naver/callback" element={<NaverCallback />} />
