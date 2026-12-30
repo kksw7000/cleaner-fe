@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { categoryIcons, categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
+import { categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 
 /** Before/After를 분리하지 않고 한 화면에서 함께 전환하는 작업 사진 쌍입니다. */
@@ -73,8 +73,6 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
   );
   const activeSlideIndex = availableSlides.length > 0 ? currentSlide % availableSlides.length : 0;
   const activeSlide = availableSlides[activeSlideIndex];
-  const serviceNumber = String(Object.keys(categoryLabels).indexOf(catKey) + 1).padStart(2, '0');
-
   // 실패한 이미지 쌍을 제외한 나머지 슬라이드 안에서 양방향 순환합니다.
   const changeSlide = (direction: -1 | 1) => {
     if (availableSlides.length < 2) return;
@@ -98,10 +96,6 @@ export default function CategoryPage({ categoryOverride }: CategoryPageProps) {
 
         <section className="grid items-stretch gap-10 lg:grid-cols-[minmax(0,0.74fr)_minmax(0,1.26fr)] lg:gap-14">
           <div className="order-2 h-full lg:order-1">
-            <div className="mb-5 flex items-center gap-3">
-              <span className="text-2xl" aria-hidden="true">{categoryIcons[catKey]}</span>
-              <p className="text-xs font-semibold tracking-[0.2em] text-slate-400">SERVICE {serviceNumber}</p>
-            </div>
             <h1 className="text-3xl font-black leading-tight text-brand sm:text-4xl">{categoryLabels[catKey]}</h1>
             <p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base whitespace-pre-line">{categoryDescriptions[catKey]}</p>
             <p className="mt-2 text-xs text-slate-400">문의는 오른쪽 아래 아이콘으로 해주세요.</p>

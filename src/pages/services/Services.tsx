@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { categoryLabels, categoryIcons, type ServiceCategory } from '@/data/serviceCatalog';
+import { categoryLabels, type ServiceCategory } from '@/data/serviceCatalog';
 import { categoryPhotos } from '@/data/photoData';
 
 const categories = Object.keys(categoryLabels) as ServiceCategory[];
@@ -20,15 +20,6 @@ const categoryDescriptions: Record<ServiceCategory, string> = {
 export default function Services() {
   return (
     <div className="bg-white">
-      {/* Page header */}
-      <div className="bg-[#0B1F3A] text-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <p className="text-xs font-semibold tracking-[0.2em] text-slate-400 mb-3">전문 청소 서비스</p>
-          <h1 className="text-4xl md:text-5xl font-black">청소 서비스</h1>
-          <p className="text-slate-300 mt-3 max-w-xl">카테고리를 선택해 작업 사진과 서비스 내용, 요금을 확인해 보세요.</p>
-        </div>
-      </div>
-
       {/* Categories grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -48,9 +39,6 @@ export default function Services() {
                 />}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A] via-[#0B1F3A]/20 to-transparent" />
                 <div className="relative p-6">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">{categoryIcons[cat]}</span>
-                  </div>
                   <h3 className="text-xl font-bold text-white" style={{ fontFamily: 'Outfit' }}>{categoryLabels[cat]}</h3>
                   <p className="text-slate-300 text-sm mt-1 line-clamp-2">{categoryDescriptions[cat]}</p>
                   <div className="mt-3 text-xs text-white/60 flex items-center gap-1">
